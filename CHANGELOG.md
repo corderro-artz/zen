@@ -11,6 +11,7 @@ Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested o
   - 65 from Reload, past and present.
   - 22 from OG, which left the game on 5 December 2026. Their names end in OG if a newer gun has the same name.
 - Snipers have their own type.
+- **Credits**, at the bottom of the Setup page.
 
 **Changed**
 

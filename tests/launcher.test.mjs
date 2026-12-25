@@ -298,7 +298,7 @@ test('Enter on a slot tunes that gun without switching guns in the game', () => 
   for (let i = 0; i < 40; i++) { z.tick(); assert.equal((z.out.LB || 0) + (z.out.RB || 0), 0); }
 });
 test('Reset clears settings and tuning', () => {
-  const z = pick(ready(), 'Striker AR'); keys(z, 'F3 UP F3 F1 UP ENTER UP ENTER F1'); pick(z, 'Striker AR'); assert.equal(z.get('pull'), 100);
+  const z = pick(ready(), 'Striker AR'); keys(z, 'F3 UP F3 F1 UP ENTER UP UP ENTER F1'); pick(z, 'Striker AR'); assert.equal(z.get('pull'), 100);
 });
 test("another script's data is not read as tuning", () => {
   const bvars = {}; for (let i = 0; i < 400; i++) bvars[i] = 7; const z = ready({ bvars }); assert.equal(z.get('pull'), 100);
@@ -477,4 +477,14 @@ test('the guns of Reload and OG are listed, without copies of one another', () =
   assert.equal(row('Charge Shotgun')[6], z.get('HELD')); assert.equal(row('Storm Scout Sniper Rifle')[6], z.get('TAPPED'));
   // Every gun can be tuned and saved: pull and side both fit in the Zen's 1024 saved values.
   assert.ok(z.get('TUNE_BASE') + names.length * 2 <= 1024); assert.ok(names.length < 255);
+});
+test('Credits, last on the Setup page, shows the logo and the copyright, and keeps input from the game', () => {
+  const z = keys(ready(), 'F1 UP ENTER UP ENTER'); is(z, 'CREDITS'); z.run(300); assert.ok(lit(z) > 500);
+  assert.match(src, /"Copyright"/); assert.match(src, /"Vaporsoft 2026"/);
+  z.pad.RT = 100; z.run(50); assert.equal(z.blocked, true); z.pad.RT = 0;
+  // Any button goes back to the same row of the menu.
+  const last = z.get('CAT[cat][COUNT]') - 1;
+  for (const back of ['BACKSPACE', 'ENTER']) { z.press(back); is(z, 'MENU'); assert.equal(z.get('row'), last); z.press('ENTER'); is(z, 'CREDITS'); }
+  z.pad.B = 100; z.tick(3); z.pad.B = 0; z.tick(2); is(z, 'MENU'); assert.equal(z.get('row'), last); z.press('ENTER');
+  z.press('F1'); is(z, 'PLAY'); z.run(100); assert.equal(z.blocked, false);
 });
