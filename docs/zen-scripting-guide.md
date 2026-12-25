@@ -75,7 +75,7 @@ Working examples are in [snippets/patterns.gpc](snippets/patterns.gpc). They com
 
 ## Fortnite presets
 
-The launcher lists 54 guns and items in two seasons: 29 in Infinite Season 1 (update 44) and 25 in Treasure Hunters (update 43). In the menu, open Guns, then pick the season, type, gun and slot. Names too long for the screen scroll.
+The launcher lists 152 guns and items from the five seasons between March and December 2026: Chapter 7 Seasons 2, 3 and 4 (Showdown, Runners, Override), Treasure Hunters and Infinite Season 1. A gun that came back is listed once. In the menu, open Guns, then pick the type, gun and slot. Each type runs from A to Z, and names too long for the screen scroll.
 
 **Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, Aim → Assist for aim assist, and Fire → Rapid fire for rapid fire.
 
@@ -114,7 +114,8 @@ The script's defaults expect these controller settings. Epic does not publish it
 - After an empty magazine the pull waits for the gun's reload time, then starts again if you are still firing.
 
 **How each preset is chosen**
-- Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), read on 25 December 2026. It says it reads most of them from the game files.
+- Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), and from [fortnite.gs](https://fortnite.gs/weapons/) for guns fndb.gg does not have, both read on 25 December 2026. Both say they read the game files, and they agree on every gun I compared except the 9mm Baba Yaga (3.4 or 4). Which guns each season had is from the [Fortnite Wiki](https://fortnite.weirdgloop.org/w/Seasons).
+- The numbers are for the best version of each gun. Common versions kick up to about a fifth more.
 - Pull is recoil per shot divided by the time between shots, so guns are balanced against each other from data.
 - The preset cancels the average climb, because that is all a script can cancel. Sideways recoil is listed without a direction and spread is random, so neither has an average to pull against. Side therefore stays at 0.
 - Fast guns, 200 ms or less per shot, get 100%. A slower gun settles partly by itself before the next shot, so it gets only what is left: `100 × e^(-6 × (ms − 200) ÷ 1000)`, to the nearest 5. That is 70% at 256 ms, 25% at 444 ms and 5% at 667 ms.
@@ -147,8 +148,9 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 **Rapid fire page**
 - Hold the trigger and the script taps it for you. It cannot beat a gun's own fire rate, so it times the taps to it: one tap lands 15 ms after the listed time for the next shot, and shorter ones in between catch a shot the game missed.
-- It taps pistols, and any rifle, shotgun or DMR slower than 200 ms per shot. Faster rifles, SMGs and shotguns are automatic and are simply held. Special items are held too, because they are drawn, charged or thrown. All guns taps everything.
-- That split is my reading of the fire rates and the published weapon descriptions, not a listed value. The Crown Holder AR is the least certain.
+- It taps pistols, shotguns, DMRs and snipers. Rifles and SMGs are automatic, so they are simply held. Special items are held too, because they are drawn, charged or thrown. All guns taps everything.
+- Exceptions: both Knock Tally Shotguns are automatic, and the Bank Shot Pistol and the Foundation's Rift Rifle fire when you let go, so all four are held.
+- fortnite.gs lists a trigger type, but it calls even pump shotguns automatic. I only relied on it for rifles, SMGs and guns that fire on release.
 - Tap ms (40) is how long each press lasts, and roughly the gap after it. Sellers of similar scripts use anything from 10 to 45. Raise it if shots go missing.
 - Recoil control and aim assist read your own trigger, not the taps, so both keep running. Each pull meets its shot, on Preset or Custom.
 - On shotguns that load one shell at a time, holding the trigger while empty fires each shell as soon as it is in.
@@ -157,10 +159,12 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
+- The Combat Assault Rifles kick about three times as hard as other rifles in the data, so their preset moves the stick 45%, more than any other gun. Lower Pull if they sink.
+- Miniguns overheat instead of reloading, so they are entered with a magazine that never runs out.
 - Spread and sideways recoil are random. No script can remove them.
 - In build modes, pressing aim and fire together also triggers the pull.
 
-**Adding a season**: follow the steps above `KIND_NAME` in [vaporsoft-launcher.gpc](../scripts/vaporsoft-launcher.gpc). Gun names are the comments in the `NAME` table; run `node tools/gun-names.mjs` after changing one.
+**Adding a gun**: put it at the end of `NAME` and `GUN` in [vaporsoft-launcher.gpc](../scripts/vaporsoft-launcher.gpc), raise `GUN_COUNT`, then run `node tools/gun-names.mjs`, which sorts the menu. Never insert or remove one in the middle, because saved tuning goes by its place.
 
 ## Rules for reliable scripts
 

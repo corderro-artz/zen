@@ -60,12 +60,12 @@
 <section class="sec alt" id="how" data-name="How it works"><div class="in">
   <div class="sh"><b class="jp" aria-hidden="true">概要</b><span class="lab">How it works</span><h2>You pick the gun. It handles the climb.</h2><p>The Zen can’t see your game, so you tell it which gun you are holding.</p></div>
   <div class="cards">
-    <div class="box fc"><span class="lab"><b>01</b> Pick</span><h4>Put guns in slots</h4><p>Choose the season, the gun type and the gun, then one of five slots. The Zen remembers them.</p></div>
+    <div class="box fc"><span class="lab"><b>01</b> Pick</span><h4>Put guns in slots</h4><p>Choose the gun type and the gun, then one of five slots. The Zen remembers them.</p></div>
     <div class="box fc"><span class="lab"><b>02</b> Switch</span><h4>Match the slot</h4><p>When you swap guns in Fortnite, press 1 to 5, or hold View and tap LB or RB. Only the Zen changes; the game sees nothing.</p></div>
     <div class="box fc"><span class="lab"><b>03</b> Fire</span><h4>Aim and shoot</h4><p>It pulls down by the amount worked out from that gun’s data, or by your own tuning. Your aim is added on top.</p></div>
   </div>
   <div class="cards two-up">
-    <div class="co tip2"><span>{{i:check}}</span><span><b>Works in the emulator</b>Recoil control, aim assist, rapid fire, 54 guns and items, five slots per season, live tuning and saved settings.</span></div>
+    <div class="co tip2"><span>{{i:check}}</span><span><b>Works in the emulator</b>Recoil control, aim assist, rapid fire, {{COUNT}} guns and items, five slots, live tuning and saved settings.</span></div>
     <div class="co"><span>{{i:info}}</span><span><b>Not built yet</b>Macros and Move only say “Coming soon”.</span></div>
   </div>
 </div></section>
@@ -152,9 +152,9 @@
 <section class="sec alt" id="guns" data-name="Guns"><div class="in">
   <div class="sh"><b class="jp" aria-hidden="true">目次</b><span class="lab">Guns</span><h2>Presets from the game data</h2><p>Each one cancels the average climb. Pull is how far the stick moves with the settings above. “Off” means the gun settles by itself or has no listed recoil; you can still tune it.</p></div>
   <div class="stack">
-  <div class="row"><div class="tabs bx" role="tablist" aria-label="Season" id="season"></div><div class="tabs" role="tablist" aria-label="Gun type" id="kind"></div></div>
-  <table class="dtb dn"><thead><tr><th>Gun, as shown on the Zen</th><th class="r">Listed recoil</th><th class="r">Pull</th></tr></thead><tbody id="guns-body"></tbody></table>
-  <p class="hint">Recoil, fire rate, magazine size and reload time come from <a class="lnk" href="https://fndb.gg/weapons/" target="_blank" rel="noopener">fndb.gg</a>, read on 25 December 2026. Spread and side kick are random, so a preset can’t cancel them. The overall strength is an estimate, so set it once.</p>
+  <div class="tabs" role="tablist" aria-label="Gun type" id="kind"></div>
+  <div class="gl" tabindex="0" role="region" aria-label="Gun list"><table class="dtb dn"><thead><tr><th>Gun, as shown on the Zen</th><th class="r">Listed recoil</th><th class="r">Pull</th></tr></thead><tbody id="guns-body"></tbody></table></div>
+  <p class="hint">Recoil, fire rate, magazine size and reload time come from <a class="lnk" href="https://fndb.gg/weapons/" target="_blank" rel="noopener">fndb.gg</a> and <a class="lnk" href="https://fortnite.gs/weapons/" target="_blank" rel="noopener">fortnite.gs</a>, read on 25 December 2026. Spread and side kick are random, so a preset can’t cancel them. The overall strength is an estimate, so set it once.</p>
   </div>
 </div></section>
 
@@ -174,8 +174,8 @@
 </script>
 <script>
 const PROGRAM={{PROGRAM}};
-const SEASONS={{SEASONS}};
+const GUNS={{GUNS}};
 </script>
-<script src="site.js"></script>
+<script src="site.js?v={{VERSION}}"></script>
 </body>
 </html>

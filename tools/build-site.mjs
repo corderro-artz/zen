@@ -19,16 +19,13 @@ const z = GpcSim.create(src);
 const guns = z.get('GUN'), names = z.get('NAME').map(([n, ...c]) => String.fromCharCode(...c.slice(0, n))), kinds = z.get('KIND_NAME');
 z.run(3000);
 // Entered as 100 with the pull off. The source lists these as zero and has no figure for the others.
-const ZERO = ['Crown Holder AR', 'Infinite Crown Holder AR', "Zoro's Three Sword Style"];
-const presets = z.get('SEASON').map(([first, count], season) => {
-  z.get(`value[SEASON_ID] = ${season}`); z.get('load_guns()');
-  const rows = guns.slice(first, first + count).map(([vert, ms, , preset, kind], i) => {
-    z.get(`put_gun(0, ${i + 1})`);
-    const listed = !(vert === 100 && !preset);
-    return [kind, names[first + i], listed ? (vert / 100).toFixed(2) : ZERO.includes(names[first + i]) ? '0' : 'None listed', preset ? Math.round(z.get('ads_level') / 10) + '%' : 'Off'];
-  });
-  return { name: ['Treasure Hunters', 'Infinite Season 1'][season], kinds: kinds.map((k, n) => [k, rows.filter(r => r[0] === n).map(r => r.slice(1))]).filter(k => k[1].length) };
-}).reverse();
+const ZERO = ['Crown Holder AR', 'Infinite Crown Holder AR', "Zoro's Three Sword Style", 'Chaos Exploder Rifle', "Dark Voyager's Chaos Rifle", 'Flex SMG', 'Mega Buster', 'Overdrive Pulse Rifle', 'Leadspitter 3000'];
+const list = z.get('LIST'), presets = z.get('GROUP').map(([first, count], kind) => [kinds[kind], list.slice(first, first + count).map(id => {
+  z.get(`put_gun(0, ${id})`);
+  const [vert, , , preset] = guns[id - 1], name = names[id - 1], listed = !(vert === 100 && !preset);
+  return [name, listed ? (vert / 100).toFixed(2) : ZERO.includes(name) ? '0' : 'None listed', preset ? Math.round(z.get('ads_level') / 10) + '%' : 'Off'];
+})]);
+for (const n of ZERO) if (!names.includes(n)) throw new Error('No gun ' + n);
 
 // Components, from the design system package.
 const PARTS = ['core', 'logo', 'button', 'header', 'snap-section', 'kanji-set', 'section-head', 'product-card', 'breadcrumb', 'feature-card', 'callout', 'panel', 'table', 'tabs', 'notice', 'spec-chip', 'kbd', 'link', 'release-card', 'download-row', 'motion-sets', 'code-window', 'footer'];
@@ -60,7 +57,7 @@ for (const k of ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER']) menu.press(k);
 menu.px.forEach((on, i) => { if (on) dots += `M${i % 128} ${i >> 7}h1v1h-1z`; });
 const screen = `<svg class="screen" viewBox="-3 -3 134 70" role="img" aria-label="The script on the Zen screen"><path d="${dots}"/></svg>`;
 
-const fill = { LOGO: logo, FILE, HREF, STUDIO, VERSION: version, SIZE: Math.round(Buffer.byteLength(src) / 1024) + ' KB', CODE: code, SCREEN: screen, SIM: read('tools/gpc-sim.js'), PROGRAM: GpcSim.toFunction(src, { RECOIL_ON: 'value[RECOIL_ON]' }), SEASONS: JSON.stringify(presets), GUNS: String(presets.flatMap(s => s.kinds.flatMap(k => k[1])).length) };
+const fill = { LOGO: logo, FILE, HREF, STUDIO, VERSION: version, SIZE: Math.round(Buffer.byteLength(src) / 1024) + ' KB', CODE: code, SCREEN: screen, SIM: read('tools/gpc-sim.js'), PROGRAM: GpcSim.toFunction(src, { RECOIL_ON: 'value[RECOIL_ON]' }), GUNS: JSON.stringify(presets), COUNT: String(list.length) };
 const page = (path, root) => {
   const values = { ...fill, CSS: css(root) };
   writeFileSync(at('dist/' + path), read('site/' + path)
