@@ -1,0 +1,64 @@
+/* Layout only. Type, colour and components come from the Vaporsoft design system in ds/. */
+html{scroll-snap-type:y proximity;scroll-padding-top:0;scroll-behavior:smooth}
+@media(min-width:820px) and (min-height:640px){html{scroll-snap-type:y mandatory}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.sec>.in{width:min(1240px,100%)}
+.sh h1{font-size:clamp(36px,5vw,64px)}
+#start .sh{margin-bottom:0}
+.hdr .logo svg{height:32px;width:auto;display:block}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.split.top{align-items:start}
+.stack{display:grid;gap:var(--space-4);align-content:start;justify-items:start}
+.stack>*{max-width:100%}
+.stack>.dtb,.stack>.tabs,.stack>.cw,.stack>.dlr,.stack>.stack{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;margin-top:var(--space-4)}
+.stack>.row{margin-top:0}
+.row>.tabs{width:auto}
+.hint{color:var(--soft);font:var(--text-small)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
+.cards+.cards{margin-top:var(--space-4)}
+.cards.two-up{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cards .fc{max-width:none;align-content:start}
+.steps{margin-top:var(--space-4)}
+.steps ol{margin:0;padding-left:var(--space-5);display:grid;gap:var(--space-2);color:var(--soft);font:var(--text-small)}
+.fix{margin-top:var(--space-4)}
+#emu{scroll-margin-top:80px}
+#emu .pa-h{justify-content:space-between}
+#emu .pa-b{display:grid;gap:var(--space-3)}
+#scr{width:100%;display:block;image-rendering:pixelated;border:8px solid var(--brand-ink);background:var(--brand-ink)}
+#led{height:4px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+.keys .btn{width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.keys .btn.is-down{background:var(--ink);color:var(--bg)}
+.five,.two{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-2)}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#fire{width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.read{display:flex;align-items:center;gap:var(--space-3)}
+.read svg{width:36px;height:36px;flex:none}
+.read circle{fill:none;stroke:var(--line-strong);stroke-width:2}
+.read #dot{fill:var(--carmine);stroke:none}
+.cw pre{max-height:40vh;overflow:auto}
+.sec.last footer{margin-top:var(--space-6);padding:var(--space-4) clamp(16px,4vw,48px)}
+.sec.last .ftr{grid-template-columns:1fr}
+.ftr .lg2{gap:var(--space-4);flex-wrap:wrap;border-top:0;padding-top:0}
+.ftr .lg2 a{display:inline}
+.sec.last>.in{margin-block:auto}
+@media(min-width:820px) and (max-height:860px){.sh{margin-bottom:var(--space-4)}.sh h2{font-size:32px}.cards .fc{padding:var(--space-4)}.ctl td{padding-block:var(--space-2)}#emu .hint{display:none}.cw pre{max-height:32vh}}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.cards,.cards.two-up{grid-template-columns:minmax(0,1fr)}.keys .btn{min-height:44px}.dlr{flex-wrap:wrap}.dlr .dl-t{flex:1 1 100%}.cw pre{max-height:50vh}.dtb th,.dtb td{padding-inline:var(--space-2)}}
+.bar{margin-top:0;justify-content:space-between}
+.tabs-h{width:100%;height:40px;display:flex;align-items:center;font:500 13px var(--font-heading);letter-spacing:0;box-shadow:inset 0 -1px var(--line)}
+.stack{grid-template-columns:minmax(0,1fr)}
+.dlr .dl-t{flex:1}
+.sec.last footer{padding-inline:0}
+.sec.last .lg2{width:min(1240px,100%);margin-inline:auto;padding-inline:clamp(16px,4vw,48px)}
+@media(max-width:620px){.dtb th{white-space:normal}.dlr .dl-t{flex:1 1 100%}.dlr .btn{flex:1}}
+.games{width:100%;max-width:560px;justify-self:end}
+.games .card{width:100%}
+.screen{display:block;width:100%;background:var(--brand-ink)}
+.screen path{fill:var(--brand-paper,#f2ede6)}
+.card .go{position:static;opacity:1}
+@media(max-width:900px){.games{justify-self:stretch}}
+.after{margin-top:var(--space-3)}
+@media (max-width:640px){.dlr{flex-wrap:wrap}.dlr .btn{flex:1 1 auto;width:auto}}
