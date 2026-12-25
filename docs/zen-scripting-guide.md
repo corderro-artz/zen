@@ -116,9 +116,16 @@ The script's defaults expect these controller settings. Epic does not publish it
 **How each preset is chosen**
 - Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), read on 25 December 2026. It says it reads most of them from the game files.
 - Pull is recoil per shot divided by the time between shots, so guns are balanced against each other from data.
-- Fast guns, 200 ms or less per shot, start at 100% of that. Guns between 201 and 450 ms start at 50%, because they settle partly by themselves. Slower guns start off.
+- The preset cancels the average climb, because that is all a script can cancel. Sideways recoil is listed without a direction and spread is random, so neither has an average to pull against. Side therefore stays at 0.
+- Fast guns, 200 ms or less per shot, get 100%. A slower gun settles partly by itself before the next shot, so it gets only what is left: `100 × e^(-6 × (ms − 200) ÷ 1000)`, to the nearest 5. That is 70% at 256 ms, 25% at 444 ms and 5% at 667 ms.
+- The settling speed is an estimate. fndb.gg does not list it. The 6 comes from one [unverified list of game values](https://pastebin.com/LL2285yd), and the 200 ms is my own choice.
 - Guns with zero or no listed recoil start off. You can still tune them by hand.
 - The Knock Tally Shotgun's magazine grows during a match, so the script counts 20 shots instead of 12.
+
+**Preset or Custom**
+- Every gun has a Preset, worked out as above, and can have a Custom tuning of your own. The screen shows which one is in use.
+- Changing Pull or Side makes the tuning Custom. It starts from the preset, or from your last Custom values.
+- Switch between them with Enter in live tuning, or by holding View and tapping D-pad left or right. Each gun remembers both.
 
 **The overall strength is an estimate**
 - Nobody publishes how fast Fortnite turns at each sensitivity, so the 48 in the formula is an estimate. Your sensitivity and the gun data set the proportions; Strength corrects the scale once for every gun.
@@ -129,7 +136,7 @@ The script's defaults expect these controller settings. Epic does not publish it
 **Calibrate once**
 1. Turn on Recoil → Control. In Creative, aim the Striker AR at a wall and empty a magazine without touching your aim.
 2. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
-3. Use live tuning (F3) only for a gun that still feels wrong.
+3. Every preset now matches your setup. Make a Custom tuning (F3) only for a gun that still feels wrong.
 
 **Aim assist page**
 - Assist moves the right stick in a small circle while you aim, so Fortnite's own aim assist stays active. The circle adds up to no movement and fades out as you move the stick.
@@ -140,8 +147,7 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
-- Sideways recoil has no listed direction, so presets leave it at 0.
-- Bloom is random spread. No script can remove it.
+- Spread and sideways recoil are random. No script can remove them.
 - In build modes, pressing aim and fire together also triggers the pull.
 
 **Adding a season**: follow the steps above `KIND_NAME` in [vaporsoft-launcher.gpc](../scripts/vaporsoft-launcher.gpc). Gun names are the comments in the `NAME` table; run `node tools/gun-names.mjs` after changing one.

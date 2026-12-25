@@ -45,7 +45,7 @@
         <div class="five"><button class="btn sm" type="button" data-key="1" aria-label="Slot 1">1</button><button class="btn sm" type="button" data-key="2" aria-label="Slot 2">2</button><button class="btn sm" type="button" data-key="3" aria-label="Slot 3">3</button><button class="btn sm" type="button" data-key="4" aria-label="Slot 4">4</button><button class="btn sm" type="button" data-key="5" aria-label="Slot 5">5</button></div>
       </div>
       <div class="keys" data-show="pad" hidden>
-        <button class="btn sm" type="button" data-pad="LT MENU">LT + Menu</button><button class="btn sm" type="button" data-pad="VIEW DOWN">View + down</button><button class="btn sm" type="button" data-pad="VIEW UP">View + up</button>
+        <button class="btn sm" type="button" data-pad="LT MENU">LT + Menu</button><button class="btn sm" type="button" data-pad="VIEW DOWN">View + down</button><button class="btn sm" type="button" data-pad="VIEW LEFT">View + left</button>
         <button class="btn sm" type="button" data-pad="A">A</button><button class="btn sm" type="button" data-pad="UP" aria-label="D-pad up">{{i:arrow-up}}</button><button class="btn sm" type="button" data-pad="B">B</button>
         <button class="btn sm" type="button" data-pad="LEFT" aria-label="D-pad left">{{i:arrow-left}}</button><button class="btn sm" type="button" data-pad="DOWN" aria-label="D-pad down">{{i:arrow-down}}</button><button class="btn sm" type="button" data-pad="RIGHT" aria-label="D-pad right">{{i:arrow-right}}</button>
         <div class="two"><button class="btn sm" type="button" data-pad="VIEW LB">View + LB</button><button class="btn sm" type="button" data-pad="VIEW RB">View + RB</button></div>
@@ -62,7 +62,7 @@
   <div class="cards">
     <div class="box fc"><span class="lab"><b>01</b> Pick</span><h4>Put guns in slots</h4><p>Choose the season, the gun type and the gun, then one of five slots. The Zen remembers them.</p></div>
     <div class="box fc"><span class="lab"><b>02</b> Switch</span><h4>Match the slot</h4><p>When you swap guns in Fortnite, press 1 to 5, or hold View and tap LB or RB. Only the Zen changes; the game sees nothing.</p></div>
-    <div class="box fc"><span class="lab"><b>03</b> Fire</span><h4>Aim and shoot</h4><p>It moves the right stick down by the amount that gun needs. Your own aim is added on top.</p></div>
+    <div class="box fc"><span class="lab"><b>03</b> Fire</span><h4>Aim and shoot</h4><p>It pulls down by the amount worked out from that gun’s data, or by your own tuning. Your aim is added on top.</p></div>
   </div>
   <div class="cards two-up">
     <div class="co tip2"><span>{{i:check}}</span><span><b>Works in the emulator</b>Recoil control, aim assist, 54 guns and items, five slots per season, live tuning and saved settings.</span></div>
@@ -111,6 +111,7 @@
     <tr><td>Back</td><td>{{k:Backspace}}</td><td>{{k:B}}</td></tr>
     <tr><td>Change slot, on the Zen only</td><td>{{k:1}} to {{k:5}}</td><td>Hold {{k:View}}, tap {{k:LB}} or {{k:RB}}</td></tr>
     <tr><td>Next gun in this slot</td><td>{{k:F2}}</td><td>Hold {{k:View}}, tap {{k:D-pad down}}</td></tr>
+    <tr><td>Preset or Custom</td><td>{{k:Enter}} in live tuning</td><td>Hold {{k:View}}, tap {{k:D-pad left}}</td></tr>
     <tr><td>Live tuning</td><td>{{k:F3}}</td><td>Menu, Slots, then {{k:A}} on a slot</td></tr>
   </tbody></table>
   <div class="row"><button class="btn" type="button" data-demo="gun">{{i:play}}Watch it pick a gun</button></div>
@@ -136,21 +137,21 @@
   <div class="row bar"><div class="tabs" role="tablist" aria-label="Tune with" data-input><button type="button" role="tab" aria-selected="true" data-to="key">{{i:keyboard}}Keyboard</button><button type="button" role="tab" aria-selected="false" data-to="pad">{{i:gamepad}}Controller</button></div><button class="btn sm" type="button" data-demo="tune">{{i:play}}Watch it tune a gun</button></div>
   <div class="cards two-up steps">
     <div class="box fc"><span class="lab"><b>01</b> First, once</span><h4>Set the strength for every gun</h4>
-      <ol data-show="key"><li>Aim with the Striker AR and empty a magazine.</li><li>Press {{k:F1}}, open Recoil, check Control is on, and move to Strength.</li><li>Shots climb: press {{k:Right}} twice. Shots sink: press {{k:Left}} twice.</li><li>Press {{k:F1}} to save, then shoot again. Repeat until it stays level.</li></ol>
-      <ol data-show="pad" hidden><li>Aim with the Striker AR and empty a magazine.</li><li>Press {{k:LT}} + {{k:Menu}}, open Recoil with {{k:A}}, check Control is on, and move to Strength.</li><li>Shots climb: press {{k:D-pad right}} twice. Shots sink: press {{k:D-pad left}} twice.</li><li>Press {{k:LT}} + {{k:Menu}} to save, then shoot again. Repeat until it stays level.</li></ol></div>
-    <div class="box fc"><span class="lab"><b>02</b> Only if needed</span><h4>Fine-tune one gun while you shoot</h4>
-      <ol data-show="key"><li>Hold the gun in Fortnite, pick its slot with {{k:1}} to {{k:5}}, then press {{k:F3}}.</li><li>Keep aiming and shooting. The arrows now tune the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>Press {{k:F3}} to save. {{k:Enter}} brings back the preset.</li></ol>
-      <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, open Slots, and press {{k:A}} on the gun’s slot.</li><li>Keep aiming and shooting. The D-pad now tunes the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>Press {{k:LT}} + {{k:Menu}} to save. To undo, set Pull and Side back by hand.</li></ol></div>
+      <ol data-show="key"><li>Put the Striker AR on Preset, aim and empty a magazine.</li><li>Press {{k:F1}}, open Recoil, check Control is on, and move to Strength.</li><li>Shots climb: press {{k:Right}} twice. Shots sink: press {{k:Left}} twice.</li><li>Press {{k:F1}} to save, then shoot again. Repeat until it stays level.</li></ol>
+      <ol data-show="pad" hidden><li>Put the Striker AR on Preset, aim and empty a magazine.</li><li>Press {{k:LT}} + {{k:Menu}}, open Recoil with {{k:A}}, check Control is on, and move to Strength.</li><li>Shots climb: press {{k:D-pad right}} twice. Shots sink: press {{k:D-pad left}} twice.</li><li>Press {{k:LT}} + {{k:Menu}} to save, then shoot again. Repeat until it stays level.</li></ol></div>
+    <div class="box fc"><span class="lab"><b>02</b> Only if needed</span><h4>Make your own tuning for a gun</h4>
+      <ol data-show="key"><li>Hold the gun in Fortnite, pick its slot with {{k:1}} to {{k:5}}, then press {{k:F3}}.</li><li>Keep aiming and shooting. The arrows now tune the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>{{k:Enter}} switches between Preset and Custom. Press {{k:F3}} to save.</li></ol>
+      <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, open Slots, and press {{k:A}} on the gun’s slot.</li><li>Keep aiming and shooting. The D-pad now tunes the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>Hold {{k:View}} and tap {{k:D-pad left}} to switch between Preset and Custom. Press {{k:LT}} + {{k:Menu}} to save.</li></ol></div>
   </div>
-  <table class="dtb dn fix"><thead><tr><th>What the shots do</th><th>What to change</th></tr></thead><tbody><tr><td>Climb</td><td>More Pull</td></tr><tr><td>Sink</td><td>Less Pull</td></tr><tr><td>Drift right</td><td>Side to the left</td></tr><tr><td>Drift left</td><td>Side to the right</td></tr><tr><td>Scatter at random</td><td>Nothing. That is bloom, and no script can remove it.</td></tr></tbody></table>
+  <table class="dtb dn fix"><thead><tr><th>What the shots do</th><th>What to change</th></tr></thead><tbody><tr><td>Climb</td><td>More Pull</td></tr><tr><td>Sink</td><td>Less Pull</td></tr><tr><td>Drift right</td><td>Side to the left</td></tr><tr><td>Drift left</td><td>Side to the right</td></tr><tr><td>Scatter at random</td><td>Nothing. That is spread and side kick, and no script can remove it.</td></tr></tbody></table>
 </div></section>
 
 <section class="sec alt" id="guns" data-name="Guns"><div class="in">
-  <div class="sh"><b class="jp" aria-hidden="true">目次</b><span class="lab">Guns</span><h2>Presets, ready to use</h2><p>Pull is how far the stick moves with the settings above. “Off” means the gun fires slowly or has no listed recoil; you can still tune it.</p></div>
+  <div class="sh"><b class="jp" aria-hidden="true">目次</b><span class="lab">Guns</span><h2>Presets from the game data</h2><p>Each one cancels the average climb. Pull is how far the stick moves with the settings above. “Off” means the gun settles by itself or has no listed recoil; you can still tune it.</p></div>
   <div class="stack">
   <div class="row"><div class="tabs bx" role="tablist" aria-label="Season" id="season"></div><div class="tabs" role="tablist" aria-label="Gun type" id="kind"></div></div>
   <table class="dtb dn"><thead><tr><th>Gun, as shown on the Zen</th><th class="r">Listed recoil</th><th class="r">Pull</th></tr></thead><tbody id="guns-body"></tbody></table>
-  <p class="hint">Recoil, fire rate, magazine size and reload time come from <a class="lnk" href="https://fndb.gg/weapons/" target="_blank" rel="noopener">fndb.gg</a>, read on 25 December 2026. The overall strength is an estimate, so tune it once.</p>
+  <p class="hint">Recoil, fire rate, magazine size and reload time come from <a class="lnk" href="https://fndb.gg/weapons/" target="_blank" rel="noopener">fndb.gg</a>, read on 25 December 2026. Spread and side kick are random, so a preset can’t cancel them. The overall strength is an estimate, so set it once.</p>
   </div>
 </div></section>
 
