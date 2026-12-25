@@ -20,7 +20,7 @@ Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested o
 - Long names did not scroll in the menu or in live tuning after the screen had gone to sleep.
 - A D-pad left or right press could reach the game after a View combination.
 - Rounding left over from one pull could carry into the next.
-- **Site:** the controller demo for tuning opened the wrong page.
+- **Site:** the emulator froze if you fired with recoil control off, and the controller demo for tuning opened the wrong page.
 
 ## 0.0.0-alpha
 

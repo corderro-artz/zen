@@ -56,11 +56,11 @@ const code = src.trimEnd().split('\n').map(l => `<span class="l">${paint(l)}\n</
 // The Zen screen as a picture, for the game's card. One path, one step per lit pixel.
 let dots = '';
 const menu = GpcSim.create(src).run(3000);
-for (const k of ['F1', 'DOWN', 'DOWN', 'ENTER', 'ENTER']) menu.press(k);
+for (const k of ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER']) menu.press(k);
 menu.px.forEach((on, i) => { if (on) dots += `M${i % 128} ${i >> 7}h1v1h-1z`; });
 const screen = `<svg class="screen" viewBox="-3 -3 134 70" role="img" aria-label="The script on the Zen screen"><path d="${dots}"/></svg>`;
 
-const fill = { LOGO: logo, FILE, HREF, STUDIO, VERSION: version, SIZE: Math.round(Buffer.byteLength(src) / 1024) + ' KB', CODE: code, SCREEN: screen, SIM: read('tools/gpc-sim.js'), PROGRAM: GpcSim.toFunction(src), SEASONS: JSON.stringify(presets), GUNS: String(presets.flatMap(s => s.kinds.flatMap(k => k[1])).length) };
+const fill = { LOGO: logo, FILE, HREF, STUDIO, VERSION: version, SIZE: Math.round(Buffer.byteLength(src) / 1024) + ' KB', CODE: code, SCREEN: screen, SIM: read('tools/gpc-sim.js'), PROGRAM: GpcSim.toFunction(src, { RECOIL_ON: 'value[RECOIL_ON]' }), SEASONS: JSON.stringify(presets), GUNS: String(presets.flatMap(s => s.kinds.flatMap(k => k[1])).length) };
 const page = (path, root) => {
   const values = { ...fill, CSS: css(root) };
   writeFileSync(at('dist/' + path), read('site/' + path)

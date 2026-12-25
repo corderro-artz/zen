@@ -22,6 +22,12 @@ function play(name, input) {
   }
   return { z, screens, most, raised: z.get('pull') - pull };
 }
+test('the page can ask its built program everything it needs', () => {
+  const program = new Function('return ' + read('tools/build-site.mjs').match(/toFunction\((src.*?)\), SEASONS/)[1].replace(/^src,?\s*/, '').replace(/^$/, '{}'))();
+  const z = GpcSim.create(new Function('return ' + GpcSim.toFunction(src, program))()); z.run(3000);
+  const asked = [...read('site/fortnite/site.js').matchAll(/zen\.get\('([^']+)'\)/g)].map(m => m[1]); assert.ok(asked.length);
+  for (const n of asked) assert.equal(typeof z.get(n), 'number', n);
+});
 for (const input of ['key', 'pad']) {
   test(`the demos do what they say (${input})`, () => {
     const on = play('on', input); assert.deepEqual([on.z.get('value[RECOIL_ON]'), on.z.get('value[ASSIST_ON]'), on.z.get('screen')], [1, 1, 0]); assert.ok(on.most > 8);

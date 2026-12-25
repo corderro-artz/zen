@@ -25,7 +25,8 @@
   }
 
   const body = (src, names, extra) => `const { ${names.join(', ')} } = api;\n${translate(src)}\nreturn { init, main${extra} };`;
-  const toFunction = src => `function (api) {\n${body(src, create(src).names, '')}\n}`;
+  // The page's copy has no eval, so it can only read the values listed here, as { name: expression }.
+  const toFunction = (src, reads = {}) => `function (api) {\n${body(src, create(src).names, `, get: n => ({ ${Object.entries(reads).map(([n, v]) => `${n}: ${v}`).join(', ')} })[n]`)}\n}`;
 
   function create(src, opts = {}) {
     const px = new Uint8Array(8192), buf = [], pad = {}, keys = {}, vars = opts.vars || {}, bvars = opts.bvars || {};

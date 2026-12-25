@@ -12,7 +12,7 @@
     ctx.putImageData(image, 0, 0);
     $('led').style.background = `rgb(${zen.light})`;
     const x = Math.round(sx), y = Math.round(sy);
-    const say = x || y ? `Right stick ${y >= 0 ? 'down' : 'up'} ${Math.abs(y)}%${x ? `, ${x > 0 ? 'right' : 'left'} ${Math.abs(x)}%` : ''}` : zen.pad.LT && zen.pad.RT && !zen.get('value[RECOIL_ON]') ? 'No pull. Turn on Recoil in the menu.' : 'Right stick is centred';
+    const say = x || y ? `Right stick ${y >= 0 ? 'down' : 'up'} ${Math.abs(y)}%${x ? `, ${x > 0 ? 'right' : 'left'} ${Math.abs(x)}%` : ''}` : zen.pad.LT && zen.pad.RT && !zen.get('RECOIL_ON') ? 'No pull. Turn on Recoil in the menu.' : 'Right stick is centred';
     if (say !== said) { $('out').textContent = said = say; $('dot').setAttribute('transform', `translate(${x * .21} ${y * .21})`); }
     requestAnimationFrame(frame);
   }
