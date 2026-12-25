@@ -18,6 +18,9 @@ const is = (z, screen) => assert.equal(z.get('screen'), z.get(screen));
 const pick = (z, name) => { for (let i = 0; i < 60 && gunName(z) !== name; i++) z.press('F2'); assert.equal(gunName(z), name); return z; };
 const pad = (z, b, v = 100) => { z.pad[b] = v; z.tick(2); z.pad[b] = 0; return z.tick(2); };
 
+// Holds View, presses another button, then lets both go.
+const combo = (z, b) => { z.pad.VIEW = 100; z.tick(2); pad(z, b); z.pad.VIEW = 0; return z.tick(10); };
+
 // Average right-stick output while aiming and firing.
 function fire(z, ms, stick = {}) {
   Object.assign(z.pad, { LT: 100, RT: 100, ...stick });
@@ -51,17 +54,17 @@ test('the rail wraps both ways', () => {
   z.press('DOWN'); assert.equal(z.get('cat'), 0);
 });
 test('long pages scroll, and wrap', () => {
-  const z = keys(ready(), 'F1 DOWN DOWN ENTER'); assert.equal(z.get('top'), 0);
+  const z = keys(ready(), 'F1 DOWN DOWN DOWN DOWN ENTER'); assert.equal(z.get('top'), 0);
   keys(z, 'DOWN DOWN DOWN DOWN DOWN'); assert.deepEqual([z.get('row'), z.get('top')], [5, 2]);
   z.press('DOWN'); assert.deepEqual([z.get('row'), z.get('top')], [0, 0]);
 });
 test('numbers clamp, and holding a key repeats', () => {
-  const z = keys(ready(), 'F1 DOWN DOWN ENTER DOWN'); assert.equal(setting(z, 'RECOIL_STRENGTH'), 100);
+  const z = keys(ready(), 'F1 DOWN DOWN DOWN ENTER DOWN'); assert.equal(setting(z, 'RECOIL_STRENGTH'), 100);
   z.press('RIGHT'); assert.equal(setting(z, 'RECOIL_STRENGTH'), 105);
   z.keys.RIGHT = 1; z.run(5000); z.keys.RIGHT = 0; z.tick(); assert.equal(setting(z, 'RECOIL_STRENGTH'), 250);
 });
 test('settings survive a restart, and bad saves fall back', () => {
-  const z = keys(fresh(), 'F1 DOWN DOWN ENTER ENTER BACKSPACE'); assert.equal(setting(z, 'RECOIL_ON'), 1);
+  const z = keys(fresh(), 'F1 DOWN DOWN DOWN ENTER ENTER BACKSPACE'); assert.equal(setting(z, 'RECOIL_ON'), 1);
   const writes = z.writes; keys(z, 'BACKSPACE'); assert.equal(z.writes, writes);
   assert.equal(setting(make(z), 'RECOIL_ON'), 1);
   assert.equal(setting(make({ vars: { ...z.vars, 2: 99 } }), 'RECOIL_ON'), 0);
@@ -71,7 +74,7 @@ test('light follows the palette and the Light setting', () => {
   keys(z, 'UP ENTER ENTER'); assert.deepEqual(z.light, [0, 0, 0]);
 });
 test('screen sleeps after the delay, and a slot change wakes it', () => {
-  const z = ready(); assert.ok(lit(z) > 0); z.run(10100); assert.equal(lit(z), 0); pad(z, 'RB'); assert.ok(lit(z) > 0);
+  const z = ready(); assert.ok(lit(z) > 0); z.run(10100); assert.equal(lit(z), 0); combo(z, 'RB'); assert.ok(lit(z) > 0);
 });
 test('an idle screen does not redraw', () => {
   const z = keys(ready(), 'F1'); let n = z.clears; z.run(3000); assert.equal(z.clears, n);
@@ -102,7 +105,7 @@ test('default pulls are gentle, and ordered by how hard each gun kicks', () => {
   assert.ok(shield < 25 && veiled > 5);
 });
 test('a very low sensitivity cannot pull past the limit', () => {
-  const z = pick(ready(), 'Shield Breaker AR'); z.get('value[RECOIL_ADS] = 1'); z.get('value[RECOIL_STRENGTH] = 250'); z.get('prepare_gun()'); assert.ok(fire(z, 500).y <= 68);
+  const z = pick(ready(), 'Shield Breaker AR'); z.get('value[GAME_ADS_Y] = 1'); z.get('value[RECOIL_STRENGTH] = 250'); z.get('prepare_gun()'); assert.ok(fire(z, 500).y <= 68);
 });
 test('seasons keep separate loadouts', () => {
   const z = ready(); assert.equal(setting(z, 'SEASON_ID'), 1); const now = gunName(z);
@@ -156,10 +159,10 @@ test('single-shot guns ship with recoil off', () => { assert.equal(fire(pick(rea
 test('no pull unless aiming and firing, or when switched off', () => {
   const z = pick(ready(), 'Striker AR');
   z.pad.RT = 100; z.run(500); assert.equal(z.out.RY || 0, 0); z.pad.RT = 0; z.pad.LT = 100; z.run(500); assert.equal(z.out.RY || 0, 0); z.pad.LT = 0;
-  keys(z, 'F1 DOWN DOWN ENTER ENTER F1'); assert.equal(fire(z, 500).y, 0);
+  keys(z, 'F1 DOWN DOWN DOWN ENTER ENTER F1'); assert.equal(fire(z, 500).y, 0);
 });
 test('hip fire uses look speed when it is on', () => {
-  const z = pick(ready(), 'Striker AR'); keys(z, 'F1 DOWN DOWN ENTER UP ENTER F1'); assert.equal(setting(z, 'RECOIL_HIP'), 1);
+  const z = pick(ready(), 'Striker AR'); keys(z, 'F1 DOWN DOWN DOWN ENTER UP ENTER F1'); assert.equal(setting(z, 'RECOIL_HIP'), 1);
   near(fire(z, 1016, { LT: 0 }).y, pullOf(351, 127, 42) + 8, 1);
 });
 test('the Infinite Striker keeps pulling through its bigger magazine', () => {
@@ -175,24 +178,72 @@ test('your own aim is added to, never replaced', () => {
   assert.ok(fire(z, 1016, { RY: 100 }).y <= 100);
 });
 
+// Your sensitivity
+test('the Game page takes each in-game sensitivity and the deadzone', () => {
+  const z = keys(ready(), 'F1 DOWN DOWN ENTER'); assert.equal(z.get('CAT_NAME[cat]'), 'Game'); assert.equal(z.get('page_rows()'), 5);
+  assert.deepEqual(['GAME_LOOK_X', 'GAME_LOOK_Y', 'GAME_ADS_X', 'GAME_ADS_Y', 'GAME_DEADZONE'].map(n => setting(z, n)), [42, 42, 13, 13, 8]);
+  keys(z, 'RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT F1');
+  assert.deepEqual(['GAME_LOOK_X', 'GAME_LOOK_Y', 'GAME_ADS_X', 'GAME_ADS_Y', 'GAME_DEADZONE'].map(n => setting(fresh(z), n)), [43, 43, 14, 14, 9]);
+});
+test('the pull moves the camera the same amount at any vertical sensitivity', () => {
+  const at = sens => { const z = pick(ready(), 'Hailstorm'); z.get(`value[GAME_ADS_Y] = ${sens}`); z.get('prepare_gun()'); return (fire(z, 1016).y - 8) * sens; };
+  const base = at(13); for (const s of [8, 10, 20, 26, 40]) near(at(s) / base, 1, 0.1);
+});
+test('the side push follows the horizontal sensitivity', () => {
+  const at = (more, pad) => { const z = pick(ready(), 'Hailstorm'); z.get('side = 10'); z.get('pull = 0'); z.get('value[RECOIL_HIP] = 1'); for (const k in more) z.get(`value[${k}] = ${more[k]}`); z.get('prepare_gun()'); return fire(z, 1016, pad).x - 8; };
+  near(at({}), 10, 0.5); near(at({ GAME_ADS_X: 26 }), 5, 0.5); near(at({ GAME_ADS_Y: 26 }), 10, 0.5);
+  near(at({ GAME_LOOK_X: 26 }, { LT: 0 }), 5, 0.5); near(at({ RECOIL_STRENGTH: 50 }), 5, 0.5);
+});
+test('a gun with a side push and no pull still gets the side push', () => {
+  const z = pick(ready(), 'Hailstorm'); z.get('pull = 0'); z.get('side = 10'); z.get('prepare_gun()'); const s = fire(z, 1016); near(s.y, 0, 0.5); assert.ok(s.x > 12);
+});
+
+// Reloading
+test('the pull starts again after a reload while you keep firing', () => {
+  const z = pick(ready(), 'Striker AR'), load = z.get('GUN[gun_row][RELOAD]'); assert.ok(load > 2600 && load < 3200);
+  Object.assign(z.pad, { LT: 100, RT: 100 }); z.run(25 * 127 + 300); assert.equal(z.out.RY || 0, 0);
+  z.run(load - 600); assert.equal(z.out.RY || 0, 0); z.run(600); assert.ok(z.out.RY > 0);
+});
+
+// Moving between the game, the menu and the screens
+test('the Menu button never reaches the game when the menu closes', () => {
+  const z = ready(); Object.assign(z.pad, { LT: 100, MENU: 100 }); z.tick(3); is(z, 'MENU'); Object.assign(z.pad, { LT: 0, MENU: 0 }); z.tick(3);
+  Object.assign(z.pad, { LT: 100, MENU: 100 }); z.tick(3); is(z, 'PLAY'); z.pad.LT = 0; for (let i = 0; i < 9; i++) { z.tick(); assert.equal(z.out.MENU || 0, 0); }
+  z.pad.MENU = 0; z.tick(2); z.pad.MENU = 100; z.tick(); assert.equal(z.out.MENU, 100);
+});
+test('names scroll in tuning and the menu when the screen was asleep', () => {
+  const z = pick(ready(), 'Shield Breaker AR'); z.run(10500); assert.equal(lit(z), 0); z.press('F3'); assert.ok(frames(z, 5000, 15, 18).length > 5);
+  z.press('F3'); z.run(10500); keys(z, 'F1 ENTER ENTER ENTER'); assert.ok(frames(z, 5000, 13, 12).length > 3);
+});
+test('tuning is saved shortly after the last change, without closing the screen', () => {
+  const z = keys(pick(ready(), 'Striker AR'), 'F3 UP UP'); z.run(2500); is(z, 'TUNE'); assert.equal(ready(z).get('pull'), 110);
+});
+test('settings from version 0.0.0-alpha carry over', () => {
+  const old = [1, 0, 0, 0, 0, 0, 1, 120, 20, 50, 10, 1, 1, 7, 6, 1, 1, 0, 0, 0, 0, 30, 0, 0, 0], vars = { 1: 22102, 2: 4 }; old.forEach((v, i) => { vars[3 + i] = v; });
+  const z = fresh({ vars }), want = { SEASON_ID: 1, RECOIL_ON: 1, RECOIL_STRENGTH: 120, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0 };
+  for (const k in want) assert.equal(setting(z, k), want[k], k);
+  vars[3 + 16] = 0; assert.equal(setting(fresh({ vars }), 'ASSIST_HIP'), 0);
+  keys(z, 'F1 ENTER BACKSPACE F1'); for (const k in want) assert.equal(setting(fresh(z), k), want[k], `${k} after saving`);
+});
+
 // Slots
-test('LB and RB move between slots and wrap', () => {
-  const z = ready(); pad(z, 'RB'); assert.equal(z.get('slot'), 1); pad(z, 'LB'); pad(z, 'LB'); assert.equal(z.get('slot'), 4);
+test('LB and RB alone switch guns in the game and leave the Zen on its slot', () => {
+  const z = ready();
+  for (const b of ['RB', 'RB', 'LB']) { z.pad[b] = 100; z.tick(); assert.equal(z.out[b], 100); assert.equal(z.get('slot'), 0); z.pad[b] = 0; z.tick(2); }
 });
-test('number keys send the right bumper taps', () => {
-  const z = ready(), taps = () => { let n = { LB: 0, RB: 0 }, was = {}; for (let i = 0; i < 100; i++) { z.tick(); for (const b of ['LB', 'RB']) { if (z.out[b] && !was[b]) n[b]++; was[b] = z.out[b]; } } return n; };
-  z.keys[4] = 1; z.tick(); assert.equal(z.get('slot'), 3); assert.deepEqual(taps(), { LB: 0, RB: 3 }); z.keys[4] = 0; z.tick();
-  z.keys[2] = 1; assert.deepEqual(taps(), { LB: 2, RB: 0 }); assert.equal(z.get('slot'), 1);
+test('View with LB or RB moves between slots, wraps, and hides both buttons from the game', () => {
+  const z = ready(); const hidden = n => { for (let i = 0; i < n; i++) { z.tick(); for (const b of ['LB', 'RB', 'VIEW']) assert.equal(z.out[b] || 0, 0, b); } };
+  z.pad.VIEW = 100; hidden(2); z.pad.RB = 100; hidden(5); assert.equal(z.get('slot'), 1);
+  z.pad.VIEW = 0; hidden(9); z.pad.RB = 0; hidden(9); assert.equal(z.get('slot'), 1);
+  combo(z, 'LB'); combo(z, 'LB'); assert.equal(z.get('slot'), 4); combo(z, 'RB'); assert.equal(z.get('slot'), 0);
 });
-test('View + RB resyncs without switching guns', () => {
-  const z = ready(); z.pad.VIEW = 100; z.tick(2); z.pad.RB = 100;
-  for (let i = 0; i < 5; i++) { z.tick(); assert.equal(z.out.RB || 0, 0); assert.equal(z.out.VIEW || 0, 0); }
-  z.pad.VIEW = 0; for (let i = 0; i < 9; i++) { z.tick(); assert.equal(z.out.RB || 0, 0); assert.equal(z.out.VIEW || 0, 0); }
-  assert.equal(z.get('slot'), 1); z.pad.RB = 0; z.tick(2); pad(z, 'RB'); assert.equal(z.get('slot'), 2);
+test('number keys pick the slot and send nothing to the game', () => {
+  const z = ready();
+  for (const n of [4, 2, 5, 1]) { z.keys[n] = 1; for (let i = 0; i < 60; i++) { z.tick(); assert.equal((z.out.LB || 0) + (z.out.RB || 0), 0); } z.keys[n] = 0; z.tick(); assert.equal(z.get('slot'), n - 1); }
 });
-test('F2 + number resyncs, F2 alone changes the gun', () => {
-  const z = ready(); z.keys.F2 = 1; z.tick(2); z.press(3); z.keys.F2 = 0; z.tick(2);
-  assert.equal(z.get('slot'), 2); assert.equal(z.get('tap_left'), 0); const g = z.get('slots[slot]'); z.press('F2'); assert.notEqual(z.get('slots[slot]'), g);
+test('F2 changes the gun in the slot', () => { const z = ready(), g = z.get('slots[slot]'); z.press('F2'); assert.equal(z.get('slots[slot]'), g + 1); });
+test('every direction in a View combo stays away from the game until it is released', () => {
+  const z = ready(); z.pad.VIEW = 100; z.tick(2); z.pad.LEFT = 100; z.tick(2); z.pad.VIEW = 0; for (let i = 0; i < 9; i++) { z.tick(); assert.equal(z.out.LEFT || 0, 0); }
 });
 test('a View tap still reaches the game', () => {
   const z = ready(); z.pad.VIEW = 100; z.tick(5); z.pad.VIEW = 0; let n = 0; for (let i = 0; i < 20; i++) { z.tick(); if (z.out.VIEW) n++; } assert.ok(n >= 4 && n <= 8, `${n}`);
@@ -210,8 +261,9 @@ test('F3 tunes while you shoot, saves per gun, and Enter restores the preset', (
 test('tuning on a controller keeps A and B for the game but not the D-pad', () => {
   const z = keys(ready(), 'F3'); pad(z, 'B'); is(z, 'TUNE'); z.pad.UP = 100; z.pad.A = 100; z.tick(); assert.equal(z.out.UP || 0, 0); assert.equal(z.out.A, 100);
 });
-test('Enter on a slot tunes that gun and stays in sync', () => {
-  const z = keys(ready(), 'F1 DOWN ENTER DOWN ENTER'); is(z, 'TUNE'); assert.equal(z.get('slot'), 1); assert.equal(z.get('tap_left') + (z.get('tap_ms') > 0), 1);
+test('Enter on a slot tunes that gun without switching guns in the game', () => {
+  const z = keys(ready(), 'F1 DOWN ENTER DOWN ENTER'); is(z, 'TUNE'); assert.equal(z.get('slot'), 1);
+  for (let i = 0; i < 40; i++) { z.tick(); assert.equal((z.out.LB || 0) + (z.out.RB || 0), 0); }
 });
 test('Reset clears settings and tuning', () => {
   const z = pick(ready(), 'Striker AR'); keys(z, 'F3 UP F3 F1 UP ENTER UP ENTER F1'); pick(z, 'Striker AR'); assert.equal(z.get('pull'), 100);
@@ -243,7 +295,7 @@ test('a fresh install changes nothing about your aim', () => {
   for (let i = 0; i < 300; i++) { z.tick(); assert.deepEqual([z.out.RX, z.out.RY], [20, -35]); }
 });
 test('the screen says when recoil is off', () => {
-  const z = fresh(), off = z.px.slice(50 * 128).join(''); keys(z, 'F1 DOWN DOWN ENTER ENTER F1'); assert.equal(setting(z, 'RECOIL_ON'), 1); assert.notEqual(z.px.slice(50 * 128).join(''), off);
+  const z = fresh(), off = z.px.slice(50 * 128).join(''); keys(z, 'F1 DOWN DOWN DOWN ENTER ENTER F1'); assert.equal(setting(z, 'RECOIL_ON'), 1); assert.notEqual(z.px.slice(50 * 128).join(''), off);
 });
 
 // Aim assist
@@ -252,10 +304,19 @@ const assisted = more => { const z = fresh(); z.get('value[ASSIST_ON] = 1'); for
 const seen = z => { const x = z.out.RX || 0, y = z.out.RY || 0, d = Math.hypot(x, y); return d > 8 ? [x * (d - 8) / d, y * (d - 8) / d] : [0, 0]; };
 const watch = (z, ms, pad) => { Object.assign(z.pad, pad); const out = []; for (let i = 0; i < ms / 10; i++) { z.tick(); out.push(seen(z)); } return out; };
 const mean = (a, k) => a.reduce((t, p) => t + p[k], 0) / a.length;
-test('the Aim page has five settings and saves them', () => {
-  const z = keys(fresh(), 'F1 DOWN DOWN DOWN ENTER'); assert.equal(z.get('page_rows()'), 5);
-  keys(z, 'ENTER DOWN RIGHT DOWN LEFT DOWN ENTER DOWN ENTER F1'); const again = fresh(z);
-  assert.deepEqual(['ASSIST_ON', 'ASSIST_SIZE', 'ASSIST_SPEED', 'ASSIST_FIRE', 'ASSIST_HIP'].map(n => setting(again, n)), [1, 4, 4, 1, 1]);
+test('the Aim page sets aiming and hip fire apart, and saves them', () => {
+  const z = keys(fresh(), 'F1 DOWN DOWN DOWN DOWN ENTER'); assert.equal(z.get('page_rows()'), 6);
+  keys(z, 'ENTER DOWN RIGHT DOWN LEFT DOWN RIGHT RIGHT DOWN RIGHT DOWN ENTER F1'); const again = fresh(z);
+  assert.deepEqual(['ASSIST_ON', 'ASSIST_ADS', 'ASSIST_ADS_SPEED', 'ASSIST_HIP', 'ASSIST_HIP_SPEED', 'ASSIST_FIRE'].map(n => setting(again, n)), [1, 4, 4, 2, 6, 1]);
+});
+test('aiming and hip fire each use their own size and speed', () => {
+  const shape = pad => { const out = watch(assisted({ ASSIST_ADS: 3, ASSIST_ADS_SPEED: 3, ASSIST_HIP: 12, ASSIST_HIP_SPEED: 8 }), 1000, pad); let turns = 0; for (let i = 1; i < out.length; i++) if (out[i - 1][1] < 0 && out[i][1] >= 0) turns++; return [out.reduce((t, p) => t + Math.hypot(...p), 0) / out.length, turns]; };
+  const ads = shape({ LT: 100, RT: 100 }), hip = shape({ RT: 100 });
+  near(ads[0], 3, 0.6); near(hip[0], 12, 0.6); near(ads[1], 3, 1); near(hip[1], 8, 1);
+});
+test('a size of 0 turns that half off', () => {
+  const still = (more, pad) => watch(assisted(more), 400, pad).every(p => !p[0] && !p[1]);
+  assert.ok(still({ ASSIST_ADS: 0, ASSIST_HIP: 5 }, { LT: 100, RT: 100 })); assert.ok(still({ ASSIST_HIP: 0 }, { RT: 100 }));
 });
 test('assist draws a full, centred circle at the chosen size and speed', () => {
   const out = watch(assisted(), 1000, { LT: 100 }), r = out.map(p => Math.hypot(...p));
@@ -263,9 +324,9 @@ test('assist draws a full, centred circle at the chosen size and speed', () => {
   near(mean(out, 0), 0, 0.3); near(mean(out, 1), 0, 0.3);
   let turns = 0; for (let i = 1; i < out.length; i++) if (out[i - 1][1] < 0 && out[i][1] >= 0) turns++;
   assert.ok(turns >= 4 && turns <= 6, `${turns} turns a second`);
-  assert.ok(Math.max(...watch(assisted({ ASSIST_SIZE: 10 }), 1000, { LT: 100 }).map(p => Math.hypot(...p))) > 9);
+  assert.ok(Math.max(...watch(assisted({ ASSIST_ADS: 10 }), 1000, { LT: 100 }).map(p => Math.hypot(...p))) > 9);
 });
-test('assist only runs while aiming, and follows Fire only and Hip fire', () => {
+test('assist only runs while aiming, and follows Fire only and the hip size', () => {
   const moves = (more, pad) => watch(assisted(more), 400, pad).some(p => p[0] || p[1]);
   assert.deepEqual([moves({}, {}), moves({}, { RT: 100 }), moves({}, { LT: 100 })], [false, false, true]);
   assert.deepEqual([moves({ ASSIST_FIRE: 1 }, { LT: 100 }), moves({ ASSIST_FIRE: 1 }, { LT: 100, RT: 100 })], [false, true]);
@@ -302,7 +363,7 @@ test('in the menu only the chosen row scrolls', () => {
 });
 test('long names scroll while tuning', () => { const z = keys(pick(ready(), 'Shield Breaker AR'), 'F3'); assert.ok(frames(z, 5000, 15, 18).length > 5); });
 test('the line beside the icons stays one pixel wide on every page', () => {
-  for (const page of ['ENTER', 'ENTER ENTER', 'DOWN ENTER', 'DOWN DOWN ENTER', 'DOWN DOWN DOWN ENTER']) {
+  for (const page of ['ENTER', 'ENTER ENTER', 'DOWN ENTER', 'DOWN DOWN ENTER', 'DOWN DOWN DOWN ENTER', 'DOWN DOWN DOWN DOWN ENTER']) {
     const z = keys(ready(), 'F1 ' + page); for (let y = 0; y < 64; y++) { assert.equal(z.px[y * 128 + 29], 1); assert.equal(z.px[y * 128 + 30], 0); if (y < 18 || y > 45) assert.equal(z.px[y * 128 + 28], 0); }
   }
 });

@@ -43,6 +43,12 @@ def guns(p): # pistol, side view
 def slots(p): # backpack
     p.rect(8,0,8,5,255,2.5); p.rect(10,2,4,3,0); p.rect(3,3,18,20,255,5); p.rect(6,12,12,1.4,0); p.rect(6,12,1.4,8,0); p.rect(16.6,12,1.4,8,0)
     p.rect(11,11,2,5); p.rect(0,11,2,9); p.rect(22,11,2,9); p.rect(8,7,8,1.4,0)
+def game(p): # controller
+    p.poly([(5,5),(19,5),(22,9),(24,18),(22,20.5),(19.5,20.5),(16,15.5),(8,15.5),(4.5,20.5),(2,20.5),(0,18),(2,9)])
+    p.rect(5,9,6,2,0); p.rect(7,7,2,6,0); p.rect(17,7,2,2,0); p.rect(15,10,2,2,0); p.rect(19,10,2,2,0); p.rect(6,3,4,1); p.rect(14,3,4,1)
+def game16(p):
+    p.poly([(3,3),(13,3),(15,6),(16,12),(14.5,14),(13,14),(10.5,10.5),(5.5,10.5),(3,14),(1.5,14),(0,12),(1,6)])
+    p.rect(3,6,3,1,0); p.rect(4,5,1,3,0); p.rect(11,5,1,1,0); p.rect(10,7,1,1,0); p.rect(12,7,1,1,0); p.rect(4,1,3,1); p.rect(9,1,3,1)
 def slots16(p):
     p.rect(5,0,6,3); p.rect(7,1,2,2,0); p.rect(2,2,12,14,255,3); p.rect(4,8,8,1,0); p.rect(4,8,1,5,0); p.rect(11,8,1,5,0); p.rect(7,8,2,3); p.rect(0,7,1,7); p.rect(15,7,1,7); p.rect(5,5,6,1,0)
 def guns16(p):
@@ -59,8 +65,8 @@ def fire16(p):
 def macro16(p): p.poly([(9.5,0),(2,9),(7,9),(5,16),(14,6.2),(9,6.2),(12,0)])
 def move16(p):
     p.poly([(5,2),(9.5,2),(10,6),(15.5,8.6),(15.8,11),(4,11),(4.6,6)]); p.rect(4,12,12,2); p.rect(0,3,3,1); p.rect(0,6,3,1); p.rect(0,9,3,1); p.rect(9,7,2,1,0)
-SMALL=dict(guns=guns16,slots=slots16,aim=aim16,recoil=recoil16,fire=fire16,macro=macro16,move=move16)
-D=dict(guns=guns,slots=slots,recoil=recoil,aim=aim,fire=fire,macro=macro,move=move,setup=setup)
+SMALL=dict(guns=guns16,slots=slots16,game=game16,aim=aim16,recoil=recoil16,fire=fire16,macro=macro16,move=move16)
+D=dict(guns=guns,slots=slots,game=game,recoil=recoil,aim=aim,fire=fire,macro=macro,move=move,setup=setup)
 def make(n): 
     o={}
     for k,f in D.items():

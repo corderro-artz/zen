@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0-alpha
+
+Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested on a Cronus Zen. Your settings and gun tuning carry over from 0.0.0-alpha.
+
+**Changed**
+
+- **Slots no longer follow LB and RB.** Hold View and tap LB or RB, or press 1 to 5. The game receives none of it, so changing the slot never switches guns. The number keys no longer tap LB and RB either, so map those to two other keys if you play with a keyboard.
+- **New Game page** for your Fortnite sensitivity: horizontal and vertical, for looking and for aiming, plus the deadzone. The pull and the side push are worked out from it.
+- **Aim assist has separate sizes and speeds** for aiming and hip fire. A size of 0 turns that half off.
+- The pull starts again after a reload while you keep firing, using each gun's listed reload time.
+- Tuning saves itself two seconds after the last change.
+
+**Fixed**
+
+- The side push ignored sensitivity and Strength.
+- A side push did nothing on a gun with its pull at 0.
+- Closing the menu with LT + Menu could open Fortnite's own menu if you let go of LT first.
+- Long names did not scroll in the menu or in live tuning after the screen had gone to sleep.
+- A D-pad left or right press could reach the game after a View combination.
+- Rounding left over from one pull could carry into the next.
+- **Site:** the controller demo for tuning opened the wrong page.
+
 ## 0.0.0-alpha
 
 First version. Tested in the emulator and compiled in Zen Studio Live 1.0.13. Not yet tested on a Cronus Zen or in Fortnite.
