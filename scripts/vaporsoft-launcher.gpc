@@ -1,0 +1,1384 @@
+// [FN] Vaporsoft Launcher for Cronus Zen, with recoil control and aim assist for Fortnite. Version 0.0.0-alpha
+// Target: firmware 2.4.2, Zen Studio Live 1.0.13, Xbox output protocol on PC.
+//
+//                        Keyboard          Xbox controller
+//   Menu                 F1                LT + Menu
+//   Move, change, enter  Arrows, Enter     D-pad, A
+//   Back, save           Backspace         B
+//   Switch gun slot      1 to 5            LB, RB
+//   Next gun in slot     F2                hold View, D-pad up or down
+//   Fix the slot shown   hold F2, 1 to 5   hold View, LB or RB
+//   Live tuning          F3                menu, Slots, A on a slot
+//   Everything that changes your aim starts off. Turn on Recoil, Control and Aim, Assist in the menu.
+//   To put any gun in a slot: menu, Guns, then season, type, gun and slot.
+//   While tuning: up and down change pull, left and right change side, Enter restores the preset.
+
+define CAT_COUNT = 8;
+define ROWS = 4;
+define ITEM_COUNT = 25;
+define SLOT_COUNT = 5;
+
+define SAVE_MAGIC = 22102;
+define SAVE_VERSION = 4; // raise when the ITEM table changes
+define SAVE_FIRST = 2;   // offset from SPVAR_1 to the first item
+
+// Gun data in BVARs: one block per season. Zero means "never changed, use the preset".
+define GUNS_VERSION = 2; // raise when guns are moved or removed
+define GUNS_BASE = 16;
+define SEASON_SIZE = 128;    // five slots, three spare, then pull and side for each gun
+define SEASON_GUNS_FIRST = 8;
+define SEASON_GUNS_MAX = 60;
+define SEASON_COUNT = 2;
+define KIND_COUNT = 6;
+define SIDE_ZERO = 101;
+
+define BOOT_FRAME_MS = 40;
+define BOOT_END_MS = 2600;
+define REPEAT_DELAY_MS = 400;
+define REPEAT_RATE_MS = 70;
+define SAVED_MS = 900;
+define QUICK_SAVE_MS = 2000;
+define TEST_FRAME_MS = 100;
+define TRIGGER_ON = 50;
+
+define TAP_CYCLE_MS = 100; // one LB or RB tap: pressed for the first half
+define TAP_GAP_MS = 50;
+define VIEW_TAP_MS = 60;
+
+define IDLE_MS = 5000;
+define KICK_MS = 130;     // a slow gun's pull is spread over this long
+define PULL_SCALE = 48;   // recoil to stick movement at 1% sensitivity. Estimated, see the guide.
+define LEVEL_MAX = 600;   // never pull more than 60%, whatever the settings
+define PULL_MAX = 200;
+define PULL_STEP = 5;
+define SIDE_MAX = 30;
+
+define CIRCLE_STEPS = 32;
+define ASSIST_FADE = 400; // the assist circle is gone once your own aim passes 40% of the stick
+
+define NAME_WAIT_MS = 1500; // a long name rests this long at each end
+define NAME_STEP_MS = 200;  // then moves one letter this often
+
+enum { PLAY, MENU, TUNE, INPUT };
+enum { TOGGLE, NUMBER, HIDDEN, GUN_ROW, BUTTON, SOON };
+enum { TYPE, LOW, HIGH, STEP, START };
+enum { VERT, SHOT_MS, MAG, PRESET, KIND };
+enum { AR, SMG, PISTOL, SHOTGUN, DMR, SPECIAL };
+enum { RAIL, PAGE, KINDS, GUNS, SLOTS }; // how deep the menu is. The last three are only used by Guns.
+enum { FIRST, COUNT, LOADOUT };
+enum { ACT_NONE, ACT_UP, ACT_DOWN, ACT_LEFT, ACT_RIGHT, ACT_ENTER, ACT_BACK, ACT_MENU, ACT_TUNE };
+enum { LIGHT_OFF, LIGHT_IDLE, LIGHT_MENU, LIGHT_SAVED };
+
+// Index into value[].
+enum {
+    SEASON_ID, SLOT_1, SLOT_2, SLOT_3, SLOT_4, SLOT_5,
+    RECOIL_ON, RECOIL_STRENGTH, RECOIL_ADS, RECOIL_LOOK, RECOIL_DEADZONE, RECOIL_HIP,
+    ASSIST_ON, ASSIST_SIZE, ASSIST_SPEED, ASSIST_FIRE, ASSIST_HIP, FIRE_SOON, MACRO_SOON, MOVE_SOON,
+    SETUP_LIGHT, SETUP_SLEEP, SETUP_LOGO, SETUP_TEST, SETUP_RESET
+};
+
+define CAT_GUNS = 0;
+const string CAT_NAME[] = { "Guns", "Slots", "Recoil", "Aim", "Fire", "Macros", "Move", "Setup" };
+
+// first item, number of items
+const uint8 CAT[][] = { { 0, 0 }, { 1, 5 }, { 6, 6 }, { 12, 5 }, { 17, 1 }, { 18, 1 }, { 19, 1 }, { 20, 5 } };
+
+const string ITEM_NAME[] = {
+    "Season", "1", "2", "3", "4", "5",
+    "Control", "Strength", "ADS sens", "Look sens", "Deadzone", "Hip fire",
+    "Assist", "Size", "Speed", "Fire only", "Hip fire",
+    "Coming soon", "Coming soon", "Coming soon",
+    "Light", "Sleep s", "Logo", "Input test", "Reset all"
+};
+
+// type, low, high, step, start. Everything that changes your aim starts off.
+const uint8 ITEM[][] = {
+    { HIDDEN, 0, 1, 1, 1 },
+    { GUN_ROW, 0, 0, 0, 0 }, { GUN_ROW, 0, 0, 0, 0 }, { GUN_ROW, 0, 0, 0, 0 }, { GUN_ROW, 0, 0, 0, 0 }, { GUN_ROW, 0, 0, 0, 0 },
+    { TOGGLE, 0, 1, 1, 0 }, { NUMBER, 10, 250, 5, 100 }, { NUMBER, 1, 100, 1, 13 },
+    { NUMBER, 1, 100, 1, 42 }, { NUMBER, 0, 30, 1, 8 }, { TOGGLE, 0, 1, 1, 0 },
+    { TOGGLE, 0, 1, 1, 0 }, { NUMBER, 1, 15, 1, 3 }, { NUMBER, 1, 10, 1, 5 }, { TOGGLE, 0, 1, 1, 0 }, { TOGGLE, 0, 1, 1, 0 },
+    { SOON, 0, 0, 0, 0 }, { SOON, 0, 0, 0, 0 }, { SOON, 0, 0, 0, 0 },
+    { TOGGLE, 0, 1, 1, 1 }, { NUMBER, 0, 60, 5, 10 }, { TOGGLE, 0, 1, 1, 1 }, { BUTTON, 0, 0, 0, 0 }, { BUTTON, 0, 0, 0, 0 }
+};
+
+// Season presets
+//
+// To add a season: add its name, add a SEASON row, add its guns to the end of NAME and GUN,
+// then raise SEASON_COUNT and the high and start values of the HIDDEN row in ITEM.
+// Keep each season's guns grouped by type. If you insert or remove one, raise GUNS_VERSION,
+// which clears saved tuning so it cannot land on the wrong gun.
+
+const string KIND_NAME[] = { "AR", "SMG", "Pistol", "Shotgun", "DMR", "Special" };
+const string SEASON_NAME[] = { "Treasure H.", "Infinite S1" };
+
+// first gun, number of guns, starting gun in slots 1 to 5 (0 is no gun)
+const uint8 SEASON[][] = {
+    { 0, 25, 1, 12, 6, 0, 0 },
+    { 25, 29, 2, 19, 9, 0, 0 }
+};
+
+// Length, then letters. Edit the name in the comment and run tools/gun-names.mjs, which fills in the numbers.
+const uint8 NAME[][] = {
+    // NAMES BEGIN
+    // Treasure Hunters, update 43
+    { 20, 72, 97, 109, 109, 101, 114, 32, 65, 115, 115, 97, 117, 108, 116, 32, 82, 105, 102, 108, 101, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Hammer Assault Rifle
+    { 25, 66, 117, 110, 100, 108, 101, 98, 117, 115, 115, 32, 82, 101, 112, 101, 97, 116, 101, 114, 32, 82, 105, 102, 108, 101, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Bundlebuss Repeater Rifle
+    { 35, 65, 109, 112, 108, 105, 102, 105, 101, 100, 32, 66, 117, 110, 100, 108, 101, 98, 117, 115, 115, 32, 82, 101, 112, 101, 97, 116, 101, 114, 32, 82, 105, 102, 108, 101 }, // Amplified Bundlebuss Repeater Rifle
+    { 14, 70, 108, 97, 112, 106, 97, 99, 107, 32, 82, 105, 102, 108, 101, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Flapjack Rifle
+    { 20, 83, 117, 114, 103, 105, 99, 97, 108, 32, 66, 117, 114, 115, 116, 32, 82, 105, 102, 108, 101, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Surgical Burst Rifle
+    { 23, 84, 97, 99, 116, 105, 99, 97, 108, 32, 83, 117, 98, 109, 97, 99, 104, 105, 110, 101, 32, 71, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Tactical Submachine Gun
+    { 33, 84, 104, 114, 111, 116, 116, 108, 101, 100, 32, 84, 97, 99, 116, 105, 99, 97, 108, 32, 83, 117, 98, 109, 97, 99, 104, 105, 110, 101, 32, 71, 117, 110, 0, 0 }, // Throttled Tactical Submachine Gun
+    { 11, 77, 97, 99, 104, 105, 110, 101, 32, 83, 77, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Machine SMG
+    { 23, 76, 105, 108, 32, 85, 122, 105, 32, 86, 101, 114, 116, 39, 115, 32, 76, 105, 108, 39, 32, 83, 77, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Lil Uzi Vert's Lil' SMG
+    { 14, 83, 105, 100, 101, 97, 114, 109, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Sidearm Pistol
+    { 18, 70, 108, 105, 110, 116, 45, 75, 110, 111, 99, 107, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Flint-Knock Pistol
+    { 21, 83, 101, 110, 116, 105, 110, 101, 108, 32, 80, 117, 109, 112, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Sentinel Pump Shotgun
+    { 12, 65, 117, 116, 111, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Auto Shotgun
+    { 19, 70, 114, 101, 110, 122, 121, 32, 65, 117, 116, 111, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Frenzy Auto Shotgun
+    { 27, 79, 115, 99, 97, 114, 39, 115, 32, 70, 114, 101, 110, 122, 121, 32, 65, 117, 116, 111, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0 }, // Oscar's Frenzy Auto Shotgun
+    { 22, 71, 105, 108, 100, 101, 100, 32, 68, 114, 97, 103, 111, 111, 110, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Gilded Dragoon Shotgun
+    { 33, 72, 101, 97, 100, 104, 117, 110, 116, 101, 114, 32, 71, 105, 108, 100, 101, 100, 32, 68, 114, 97, 103, 111, 111, 110, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0 }, // Headhunter Gilded Dragoon Shotgun
+    { 20, 76, 101, 118, 101, 114, 32, 65, 99, 116, 105, 111, 110, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Lever Action Shotgun
+    { 7, 65, 114, 99, 32, 71, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Arc Gun
+    { 17, 85, 115, 111, 112, 112, 39, 115, 32, 83, 108, 105, 110, 103, 115, 104, 111, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Usopp's Slingshot
+    { 25, 65, 36, 65, 80, 32, 82, 111, 99, 107, 121, 39, 115, 32, 83, 104, 111, 99, 107, 32, 82, 111, 99, 107, 101, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // A$AP Rocky's Shock Rocket
+    { 24, 90, 111, 114, 111, 39, 115, 32, 84, 104, 114, 101, 101, 32, 83, 119, 111, 114, 100, 32, 83, 116, 121, 108, 101, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Zoro's Three Sword Style
+    { 13, 71, 117, 109, 45, 71, 117, 109, 32, 70, 114, 117, 105, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Gum-Gum Fruit
+    { 17, 70, 108, 97, 109, 101, 45, 70, 108, 97, 109, 101, 32, 70, 114, 117, 105, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Flame-Flame Fruit
+    { 10, 76, 101, 101, 107, 99, 97, 112, 112, 101, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Leekcapper
+    // Infinite Season 1, update 44
+    { 15, 67, 114, 111, 119, 110, 32, 72, 111, 108, 100, 101, 114, 32, 65, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Crown Holder AR
+    { 17, 83, 104, 105, 101, 108, 100, 32, 66, 114, 101, 97, 107, 101, 114, 32, 65, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Shield Breaker AR
+    { 10, 83, 116, 114, 105, 107, 101, 114, 32, 65, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Striker AR
+    { 24, 73, 110, 102, 105, 110, 105, 116, 101, 32, 67, 114, 111, 119, 110, 32, 72, 111, 108, 100, 101, 114, 32, 65, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Crown Holder AR
+    { 26, 73, 110, 102, 105, 110, 105, 116, 101, 32, 83, 104, 105, 101, 108, 100, 32, 66, 114, 101, 97, 107, 101, 114, 32, 65, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Shield Breaker AR
+    { 19, 73, 110, 102, 105, 110, 105, 116, 101, 32, 83, 116, 114, 105, 107, 101, 114, 32, 65, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Striker AR
+    { 12, 83, 116, 97, 109, 112, 101, 100, 101, 32, 83, 77, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Stampede SMG
+    { 20, 86, 101, 105, 108, 101, 100, 32, 80, 114, 101, 99, 105, 115, 105, 111, 110, 32, 83, 77, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Veiled Precision SMG
+    { 9, 72, 97, 105, 108, 115, 116, 111, 114, 109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Hailstorm
+    { 21, 73, 110, 102, 105, 110, 105, 116, 101, 32, 83, 116, 97, 109, 112, 101, 100, 101, 32, 83, 77, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Stampede SMG
+    { 29, 73, 110, 102, 105, 110, 105, 116, 101, 32, 86, 101, 105, 108, 101, 100, 32, 80, 114, 101, 99, 105, 115, 105, 111, 110, 32, 83, 77, 71, 0, 0, 0, 0, 0, 0 }, // Infinite Veiled Precision SMG
+    { 18, 73, 110, 102, 105, 110, 105, 116, 101, 32, 72, 97, 105, 108, 115, 116, 111, 114, 109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Hailstorm
+    { 16, 76, 97, 110, 99, 101, 104, 101, 97, 100, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Lancehead Pistol
+    { 16, 76, 97, 115, 116, 32, 71, 97, 115, 112, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Last Gasp Pistol
+    { 25, 73, 110, 102, 105, 110, 105, 116, 101, 32, 76, 97, 110, 99, 101, 104, 101, 97, 100, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Lancehead Pistol
+    { 25, 73, 110, 102, 105, 110, 105, 116, 101, 32, 76, 97, 115, 116, 32, 71, 97, 115, 112, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Last Gasp Pistol
+    { 23, 87, 104, 101, 114, 101, 32, 87, 101, 32, 68, 114, 111, 112, 112, 105, 110, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Where We Droppin Pistol
+    { 21, 87, 104, 111, 32, 87, 101, 32, 68, 114, 111, 112, 112, 105, 110, 32, 80, 105, 115, 116, 111, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Who We Droppin Pistol
+    { 19, 75, 110, 111, 99, 107, 32, 84, 97, 108, 108, 121, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Knock Tally Shotgun
+    { 20, 83, 104, 97, 116, 116, 101, 114, 112, 111, 105, 110, 116, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Shatterpoint Shotgun
+    { 15, 84, 104, 117, 110, 100, 101, 114, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Thunder Shotgun
+    { 28, 73, 110, 102, 105, 110, 105, 116, 101, 32, 75, 110, 111, 99, 107, 32, 84, 97, 108, 108, 121, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Knock Tally Shotgun
+    { 29, 73, 110, 102, 105, 110, 105, 116, 101, 32, 83, 104, 97, 116, 116, 101, 114, 112, 111, 105, 110, 116, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0 }, // Infinite Shatterpoint Shotgun
+    { 24, 73, 110, 102, 105, 110, 105, 116, 101, 32, 84, 104, 117, 110, 100, 101, 114, 32, 83, 104, 111, 116, 103, 117, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Thunder Shotgun
+    { 15, 87, 97, 108, 108, 32, 87, 97, 114, 100, 101, 110, 32, 68, 77, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Wall Warden DMR
+    { 24, 73, 110, 102, 105, 110, 105, 116, 101, 32, 87, 97, 108, 108, 32, 87, 97, 114, 100, 101, 110, 32, 68, 77, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Infinite Wall Warden DMR
+    { 12, 83, 116, 111, 114, 109, 98, 114, 101, 97, 107, 101, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Stormbreaker
+    { 13, 71, 97, 109, 98, 105, 116, 39, 115, 32, 68, 101, 99, 107, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, // Gambit's Deck
+    { 14, 67, 121, 99, 108, 111, 112, 115, 39, 32, 86, 105, 115, 111, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }  // Cyclops' Visor
+    // NAMES END
+};
+
+// Vertical recoil x 100, milliseconds per shot, magazine, starting pull %, type.
+// Recoil, fire rate and magazine are from fndb.gg, read on 25 December 2026.
+//
+// The starting pull follows one rule:
+//   200 ms or less per shot   100, because the gun never settles between shots
+//   201 to 450 ms              50, because it settles part of the way by itself
+//   slower, or no recoil listed  0
+// Guns with no recoil listed are entered as 100 so they can still be tuned by hand.
+// Knock Tally Shotgun's magazine grows during a match, so it is entered as 20 instead of 12.
+const int16 GUN[][] = {
+    // Treasure Hunters, update 43
+    { 315, 172, 20, 100, AR },         // Hammer Assault Rifle
+    { 225, 118, 32, 100, AR },         // Bundlebuss Repeater Rifle
+    { 213, 118, 35, 100, AR },         // Amplified Bundlebuss Repeater Rifle
+    { 630, 159, 45, 100, AR },         // Flapjack Rifle
+    { 90, 385, 30, 50, AR },           // Surgical Burst Rifle
+    { 126, 110, 26, 100, SMG },        // Tactical Submachine Gun
+    { 119, 116, 26, 100, SMG },        // Throttled Tactical Submachine Gun
+    { 180, 74, 33, 100, SMG },         // Machine SMG
+    { 144, 105, 36, 100, SMG },        // Lil Uzi Vert's Lil' SMG
+    { 189, 157, 14, 100, PISTOL },     // Sidearm Pistol
+    { 950, 3030, 1, 0, PISTOL },       // Flint-Knock Pistol
+    { 810, 1176, 4, 0, SHOTGUN },      // Sentinel Pump Shotgun
+    { 360, 667, 8, 0, SHOTGUN },       // Auto Shotgun
+    { 360, 435, 8, 50, SHOTGUN },      // Frenzy Auto Shotgun
+    { 340, 400, 8, 50, SHOTGUN },      // Oscar's Frenzy Auto Shotgun
+    { 450, 1000, 1, 0, SHOTGUN },      // Gilded Dragoon Shotgun
+    { 425, 1000, 1, 0, SHOTGUN },      // Headhunter Gilded Dragoon Shotgun
+    { 540, 1042, 6, 0, SHOTGUN },      // Lever Action Shotgun
+    { 100, 100, 30, 0, SPECIAL },      // Arc Gun, no recoil listed
+    { 450, 952, 1, 0, SPECIAL },       // Usopp's Slingshot
+    { 405, 1250, 1, 0, SPECIAL },      // A$AP Rocky's Shock Rocket
+    { 100, 500, 30, 0, SPECIAL },      // Zoro's Three Sword Style, no recoil listed
+    { 100, 500, 30, 0, SPECIAL },      // Gum-Gum Fruit, no recoil listed
+    { 100, 500, 30, 0, SPECIAL },      // Flame-Flame Fruit, no recoil listed
+    { 100, 500, 30, 0, SPECIAL },      // Leekcapper, no recoil listed
+    // Infinite Season 1, update 44
+    { 100, 250, 27, 0, AR },           // Crown Holder AR, no recoil listed
+    { 473, 82, 33, 100, AR },          // Shield Breaker AR
+    { 351, 127, 25, 100, AR },         // Striker AR
+    { 100, 227, 27, 0, AR },           // Infinite Crown Holder AR, no recoil listed
+    { 446, 83, 30, 100, AR },          // Infinite Shield Breaker AR
+    { 332, 127, 40, 100, AR },         // Infinite Striker AR
+    { 180, 77, 40, 100, SMG },         // Stampede SMG
+    { 180, 96, 28, 100, SMG },         // Veiled Precision SMG
+    { 279, 87, 40, 100, SMG },         // Hailstorm
+    { 180, 77, 40, 100, SMG },         // Infinite Stampede SMG
+    { 180, 96, 28, 100, SMG },         // Infinite Veiled Precision SMG
+    { 264, 87, 40, 100, SMG },         // Infinite Hailstorm
+    { 360, 130, 21, 100, PISTOL },     // Lancehead Pistol
+    { 450, 444, 5, 50, PISTOL },       // Last Gasp Pistol
+    { 340, 256, 12, 50, PISTOL },      // Infinite Lancehead Pistol
+    { 425, 444, 5, 50, PISTOL },       // Infinite Last Gasp Pistol
+    { 100, 148, 20, 0, PISTOL },       // Where We Droppin Pistol, no recoil listed
+    { 100, 148, 21, 0, PISTOL },       // Who We Droppin Pistol, no recoil listed
+    { 255, 167, 20, 100, SHOTGUN },    // Knock Tally Shotgun
+    { 810, 1042, 5, 0, SHOTGUN },      // Shatterpoint Shotgun
+    { 616, 1316, 8, 0, SHOTGUN },      // Thunder Shotgun
+    { 240, 167, 20, 100, SHOTGUN },    // Infinite Knock Tally Shotgun
+    { 1007, 1250, 3, 0, SHOTGUN },     // Infinite Shatterpoint Shotgun
+    { 595, 1316, 8, 0, SHOTGUN },      // Infinite Thunder Shotgun
+    { 90, 500, 10, 0, DMR },           // Wall Warden DMR
+    { 85, 556, 10, 0, DMR },           // Infinite Wall Warden DMR
+    { 100, 500, 30, 0, SPECIAL },      // Stormbreaker, no recoil listed
+    { 100, 500, 30, 0, SPECIAL },      // Gambit's Deck, no recoil listed
+    { 100, 500, 30, 0, SPECIAL }       // Cyclops' Visor, no recoil listed
+};
+
+const string TXT_ON = "ON";
+const string TXT_OFF = "OFF";
+const string TXT_GO = "GO";
+const string TXT_SAVED = "SAVED";
+const string TXT_NONE = "No gun";
+const string TXT_SLOT = "Slot";
+const string TXT_PULL = "Pull";
+const string TXT_SIDE = "Side";
+const string TXT_NO_PULL = "Pull off";
+const string TXT_TUNE = "Live tuning";
+const string TXT_INPUT = "Input test";
+const string TXT_RAW = "RAW";
+const string TXT_ALL = "ALL";
+const string TXT_RX = "Aim X";
+const string TXT_RY = "Aim Y";
+const string TXT_LT = "Aim LT";
+const string TXT_RT = "Fire RT";
+const string TXT_NO_RECOIL = "Recoil off";
+const string TXT_TUNE_OFF = "Recoil is off";
+
+// Once around a circle, as the cosine x 100. A quarter turn earlier gives the sine.
+const int8 CIRCLE[] = {
+    100, 98, 92, 83, 71, 56, 38, 20, 0, -20, -38, -56, -71, -83, -92, -98,
+    -100, -98, -92, -83, -71, -56, -38, -20, 0, 20, 38, 56, 71, 83, 92, 98
+};
+const uint8 WORDMARK[] = { 86, 65, 80, 79, 82, 83, 79, 70, 84 }; // VAPORSOFT in ASCII
+
+// Vaporsoft palette on the Zen's light: off, ramp shade, carmine, paper.
+const uint8 LIGHT[][] = { { 0, 0, 0 }, { 73, 24, 34 }, { 161, 31, 49 }, { 242, 237, 230 } };
+
+// Generated by tools/oled_images.py. Do not edit by hand.
+// IMAGES BEGIN
+const image LOGO = {
+    77, 37,
+    0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x80,
+    0x00, 0x00, 0x00, 0x07, 0xC0, 0x00, 0x00, 0x00, 0x7C, 0xFF, 0xFF, 0xFE,
+    0x00, 0x3E, 0x00, 0x00, 0x00, 0x03, 0xE7, 0xFF, 0xFF, 0xF0, 0x01, 0xE0,
+    0x3F, 0xFF, 0xC0, 0x1E, 0x3F, 0xFF, 0xFF, 0x80, 0x0F, 0x01, 0xFF, 0xFE,
+    0x01, 0xF1, 0xFF, 0xFF, 0xFC, 0x00, 0x78, 0x0F, 0xFF, 0xF0, 0x0F, 0x0F,
+    0x00, 0x00, 0x00, 0xFF, 0xFF, 0x78, 0x07, 0x80, 0xF8, 0x78, 0x00, 0x00,
+    0x0F, 0xFF, 0xFB, 0xC0, 0x3C, 0x07, 0x83, 0xC0, 0x00, 0x00, 0x7F, 0xFF,
+    0xDF, 0xFF, 0xE0, 0x7C, 0x1E, 0x00, 0x00, 0x01, 0xFF, 0xFE, 0xFF, 0xFF,
+    0x03, 0xE0, 0xF0, 0x00, 0x00, 0x00, 0x7E, 0x07, 0xFF, 0xF8, 0x3F, 0x07,
+    0x80, 0x00, 0x00, 0x03, 0xF8, 0x3C, 0x03, 0xC3, 0xF8, 0x3F, 0xFF, 0xF8,
+    0x00, 0x3F, 0xE1, 0xE0, 0x1E, 0x1F, 0xC1, 0xFF, 0xFF, 0xE0, 0x03, 0xFF,
+    0x8F, 0x00, 0xF1, 0xFE, 0x0F, 0xFF, 0xFF, 0x80, 0x3F, 0xFE, 0x7F, 0xFF,
+    0x9F, 0xF0, 0x7F, 0xFF, 0xFC, 0x03, 0xFE, 0xFB, 0xFF, 0xFC, 0xFF, 0x83,
+    0xFC, 0x03, 0xC0, 0x3E, 0xF3, 0xDF, 0xFF, 0xE3, 0xBC, 0x1E, 0xF0, 0x1E,
+    0x03, 0xF7, 0x8C, 0xF0, 0x0F, 0x19, 0xE0, 0xF7, 0x81, 0xE0, 0x1F, 0x3C,
+    0x07, 0x80, 0x78, 0x8F, 0x07, 0xBC, 0x0F, 0x00, 0x71, 0xE0, 0x3C, 0x03,
+    0xC0, 0x78, 0x3C, 0xF0, 0xF8, 0x03, 0x0F, 0x01, 0xFF, 0xFE, 0x03, 0xC1,
+    0xE7, 0x87, 0x80, 0x00, 0x78, 0x0F, 0xFF, 0xF0, 0x1E, 0x0F, 0x1E, 0x3C,
+    0x00, 0x03, 0xC0, 0x7F, 0xFF, 0x80, 0xF0, 0xF8, 0xFB, 0xC0, 0x00, 0x00,
+    0x07, 0x00, 0x00, 0x07, 0x87, 0xC3, 0xFE, 0x00, 0x00, 0x1E, 0x7C, 0x00,
+    0x00, 0x3C, 0x3C, 0x1F, 0xE0, 0x00, 0x30, 0xF1, 0xF0, 0x1C, 0x01, 0xE1,
+    0xE0, 0x7F, 0x00, 0x03, 0xC7, 0x87, 0xC1, 0xF0, 0x0F, 0x1F, 0x01, 0xF8,
+    0x00, 0x1E, 0x3C, 0x3E, 0x07, 0xC0, 0x78, 0xF8, 0x1F, 0xE0, 0x01, 0xF1,
+    0xE0, 0xF4, 0x3E, 0x03, 0xC7, 0x81, 0xFF, 0x80, 0x0F, 0x0F, 0x02, 0x3C,
+    0xF8, 0x1E, 0x7C, 0x3F, 0xFF, 0x00, 0xF8, 0x78, 0x01, 0xE3, 0xE0, 0xF3,
+    0xE3, 0xF9, 0xFE, 0x07, 0x83, 0xE0, 0x1F, 0x1F, 0x07, 0xBE, 0x7F, 0x87,
+    0xFC, 0x7C, 0x1F, 0xFF, 0xF8, 0x70, 0x3D, 0xF7, 0xF0, 0x1F, 0xC0, 0xC0,
+    0xFF, 0xFF, 0x83, 0x01, 0xEF, 0x1F, 0x00, 0x3E, 0x00, 0x03, 0xFF, 0xFC,
+    0x00, 0x0F, 0x30, 0xF0, 0x00, 0xE0, 0x00, 0x0F, 0xFF, 0x80, 0x00, 0x78,
+    0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+const image ICON_BIG[] = {
+    { // guns
+        24, 24,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x00, 0x0C,
+        0x7F, 0xFF, 0xFE, 0x7F, 0xFF, 0xFE, 0x75, 0x7F, 0xFE, 0x75, 0x7F, 0xFE,
+        0x75, 0x7F, 0xFE, 0x7F, 0xFF, 0xFE, 0x7F, 0xFF, 0xFE, 0x00, 0x00, 0x00,
+        0x1F, 0xFF, 0xE0, 0x1F, 0xFF, 0xE0, 0x3F, 0xE9, 0x80, 0x3F, 0xE9, 0x80,
+        0x3F, 0xE1, 0x80, 0x3F, 0xFF, 0x80, 0x7F, 0xFF, 0x80, 0x7F, 0x00, 0x00,
+        0x7F, 0x00, 0x00, 0x7F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    },
+    { // slots
+        24, 24,
+        0x00, 0x7E, 0x00, 0x00, 0xFF, 0x00, 0x00, 0xC3, 0x00, 0x03, 0xFF, 0xC0,
+        0x0F, 0xFF, 0xF0, 0x0F, 0xFF, 0xF0, 0x1F, 0xFF, 0xF8, 0x1F, 0x00, 0xF8,
+        0x1F, 0xFF, 0xF8, 0x1F, 0xFF, 0xF8, 0x1F, 0xFF, 0xF8, 0xDF, 0xFF, 0xFB,
+        0xDC, 0x18, 0x3B, 0xDC, 0xFF, 0x3B, 0xDD, 0xFF, 0xBB, 0xDD, 0xFF, 0xBB,
+        0xDD, 0xFF, 0xBB, 0xDD, 0xFF, 0xBB, 0xDD, 0xFF, 0xBB, 0xDD, 0xFF, 0xBB,
+        0x0F, 0xFF, 0xF0, 0x0F, 0xFF, 0xF0, 0x03, 0xFF, 0xC0, 0x00, 0x00, 0x00
+    },
+    { // recoil
+        24, 24,
+        0x00, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x00, 0xFF, 0x00, 0x01, 0xE7, 0x80,
+        0x07, 0x81, 0xE0, 0x1E, 0x00, 0x78, 0x18, 0x00, 0x18, 0x00, 0x7E, 0x00,
+        0x00, 0x7E, 0x00, 0x00, 0x7E, 0x00, 0x00, 0x7E, 0x00, 0x00, 0x7E, 0x00,
+        0x00, 0x7E, 0x00, 0x00, 0x7E, 0x00, 0x1F, 0xFF, 0xF8, 0x0F, 0xFF, 0xF0,
+        0x07, 0xFF, 0xE0, 0x03, 0xFF, 0xC0, 0x01, 0xFF, 0x80, 0x00, 0xFF, 0x00,
+        0x00, 0x7E, 0x00, 0x00, 0x3C, 0x00, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00
+    },
+    { // aim
+        24, 24,
+        0x00, 0x18, 0x00, 0x00, 0x18, 0x00, 0x00, 0x18, 0x00, 0x00, 0x7E, 0x00,
+        0x01, 0xFF, 0x80, 0x03, 0x99, 0xC0, 0x07, 0x18, 0xE0, 0x0E, 0x18, 0x70,
+        0x0C, 0x00, 0x30, 0x18, 0x00, 0x18, 0x18, 0x00, 0x18, 0xFF, 0x18, 0xFF,
+        0xFF, 0x18, 0xFF, 0x18, 0x00, 0x18, 0x18, 0x00, 0x18, 0x0C, 0x00, 0x30,
+        0x0E, 0x18, 0x70, 0x07, 0x18, 0xE0, 0x03, 0x99, 0xC0, 0x01, 0xFF, 0x80,
+        0x00, 0x7E, 0x00, 0x00, 0x18, 0x00, 0x00, 0x18, 0x00, 0x00, 0x18, 0x00
+    },
+    { // fire
+        24, 24,
+        0x00, 0x00, 0x00, 0x00, 0x6F, 0x80, 0x0E, 0x6F, 0xC0, 0x00, 0x6F, 0xE0,
+        0x00, 0x6F, 0xE0, 0x03, 0x6F, 0xC0, 0x00, 0x6F, 0x80, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x03, 0x7C, 0x0F, 0xF3, 0x7E, 0x00, 0x03, 0x7F,
+        0x00, 0x03, 0x7F, 0x03, 0xFB, 0x7E, 0x00, 0x03, 0x7C, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x6F, 0x80, 0x0E, 0x6F, 0xC0, 0x00, 0x6F, 0xE0,
+        0x00, 0x6F, 0xE0, 0x03, 0x6F, 0xC0, 0x00, 0x6F, 0x80, 0x00, 0x00, 0x00
+    },
+    { // macro
+        24, 24,
+        0x00, 0x03, 0x80, 0x00, 0x07, 0x80, 0x00, 0x0F, 0x00, 0x00, 0x0F, 0x00,
+        0x00, 0x1F, 0x00, 0x00, 0x3E, 0x00, 0x00, 0x7E, 0x00, 0x00, 0xFC, 0x00,
+        0x00, 0xFC, 0x00, 0x01, 0xFF, 0xF0, 0x03, 0xFF, 0xF0, 0x07, 0xFF, 0xE0,
+        0x0F, 0xFF, 0xC0, 0x00, 0x3F, 0x80, 0x00, 0x3F, 0x00, 0x00, 0x3E, 0x00,
+        0x00, 0x3E, 0x00, 0x00, 0x3C, 0x00, 0x00, 0x78, 0x00, 0x00, 0x70, 0x00,
+        0x00, 0x60, 0x00, 0x00, 0x40, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00
+    },
+    { // move
+        24, 24,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0xFC, 0x00,
+        0x01, 0xFC, 0x00, 0x79, 0xFC, 0x00, 0x79, 0xFC, 0x00, 0x03, 0xFC, 0x00,
+        0x03, 0xF0, 0x00, 0x03, 0xFF, 0x00, 0xF3, 0xFC, 0x00, 0xF3, 0xFF, 0xC0,
+        0x03, 0xFF, 0xF8, 0x03, 0xFF, 0xFE, 0x07, 0xFF, 0xFE, 0x77, 0xFF, 0xFE,
+        0x77, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x07, 0xFF, 0xFF, 0x07, 0xFF, 0xFF,
+        0x07, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    },
+    { // setup
+        24, 24,
+        0x00, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x04, 0x3C, 0x20, 0x0E, 0x3C, 0x70,
+        0x1F, 0x7E, 0xF8, 0x3F, 0xFF, 0xFC, 0x1F, 0xFF, 0xF8, 0x0F, 0xFF, 0xF0,
+        0x07, 0xC3, 0xE0, 0x0F, 0x81, 0xF0, 0x7F, 0x00, 0xFE, 0x7F, 0x00, 0xFE,
+        0x7F, 0x00, 0xFE, 0x7F, 0x00, 0xFE, 0x0F, 0x81, 0xF0, 0x07, 0xC3, 0xE0,
+        0x0F, 0xFF, 0xF0, 0x1F, 0xFF, 0xF8, 0x3F, 0xFF, 0xFC, 0x1F, 0x7E, 0xF8,
+        0x0E, 0x3C, 0x70, 0x04, 0x3C, 0x20, 0x00, 0x3C, 0x00, 0x00, 0x00, 0x00
+    }
+};
+const image ICON_SMALL[] = {
+    { // guns
+        16, 16,
+        0x00, 0x00, 0x40, 0x02, 0xFF, 0xFF, 0xD7, 0xFF, 0xD7, 0xFF, 0xD7, 0xFF,
+        0xFF, 0xFF, 0x3F, 0xF0, 0x3F, 0x30, 0x7F, 0x30, 0x7F, 0xF0, 0x7F, 0xF0,
+        0x7C, 0x00, 0xF8, 0x00, 0xF8, 0x00, 0x00, 0x00
+    },
+    { // slots
+        16, 16,
+        0x07, 0xE0, 0x06, 0x60, 0x1F, 0xF8, 0x3F, 0xFC, 0x3F, 0xFC, 0x38, 0x1C,
+        0x3F, 0xFC, 0xBF, 0xFD, 0xB1, 0x8D, 0xB7, 0xED, 0xB7, 0xED, 0xB7, 0xED,
+        0xB7, 0xED, 0xBF, 0xFD, 0x3F, 0xFC, 0x1F, 0xF8
+    },
+    { // recoil
+        16, 16,
+        0x01, 0x80, 0x03, 0xC0, 0x0E, 0x70, 0x38, 0x1C, 0x20, 0x04, 0x03, 0xC0,
+        0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x1F, 0xF8, 0x1F, 0xF8, 0x0F, 0xF0,
+        0x07, 0xE0, 0x03, 0xC0, 0x01, 0x80, 0x00, 0x80
+    },
+    { // aim
+        16, 16,
+        0x01, 0x80, 0x01, 0x80, 0x0F, 0xF0, 0x1D, 0xB8, 0x31, 0x8C, 0x30, 0x0C,
+        0x20, 0x04, 0xF9, 0x9F, 0xF9, 0x9F, 0x20, 0x04, 0x30, 0x0C, 0x31, 0x8C,
+        0x1D, 0xB8, 0x0F, 0xF0, 0x01, 0x80, 0x01, 0x80
+    },
+    { // fire
+        16, 16,
+        0x00, 0x00, 0x00, 0x00, 0x05, 0xE0, 0xF5, 0xF8, 0x05, 0xF8, 0x75, 0xF8,
+        0x05, 0xE0, 0x00, 0x00, 0x00, 0x00, 0x01, 0x78, 0x3D, 0x7E, 0x01, 0x7E,
+        0x1D, 0x7E, 0x01, 0x78, 0x00, 0x00, 0x00, 0x00
+    },
+    { // macro
+        16, 16,
+        0x00, 0x70, 0x00, 0xE0, 0x01, 0xE0, 0x01, 0xC0, 0x03, 0xC0, 0x07, 0x80,
+        0x0F, 0xFC, 0x1F, 0xF8, 0x3F, 0xF0, 0x01, 0xE0, 0x01, 0xC0, 0x03, 0x80,
+        0x03, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x00
+    },
+    { // move
+        16, 16,
+        0x00, 0x00, 0x00, 0x00, 0x07, 0xC0, 0xE7, 0xC0, 0x07, 0xC0, 0x07, 0xC0,
+        0xE7, 0xE0, 0x0F, 0x98, 0x0F, 0xFE, 0xEF, 0xFF, 0x0F, 0xFF, 0x00, 0x00,
+        0x0F, 0xFF, 0x0F, 0xFF, 0x00, 0x00, 0x00, 0x00
+    },
+    { // setup
+        16, 16,
+        0x01, 0x80, 0x11, 0x88, 0x3B, 0xDC, 0x7F, 0xFE, 0x3F, 0xFC, 0x1E, 0x78,
+        0x3C, 0x3C, 0xF8, 0x1F, 0xF8, 0x1F, 0x3C, 0x3C, 0x1E, 0x78, 0x3F, 0xFC,
+        0x7F, 0xFE, 0x3B, 0xDC, 0x11, 0x88, 0x01, 0x80
+    }
+};
+// IMAGES END
+
+int value[ITEM_COUNT];
+int slots[SLOT_COUNT]; // gun in each slot, 0 is no gun, 1 is the season's first gun
+int screen;
+int booting = TRUE;
+int boot_ms;
+int boot_frame = -1;
+int depth;
+int count;
+int kind;
+int gun;
+int pick_kind;
+int pick_kind_row;
+int pick_gun;
+int pick_gun_row;
+int cat;
+int row;
+int top;
+int act;
+int held;
+int held_was;
+int held_ms;
+int swallow;
+int unsaved;
+int guns_unsaved;
+int quick_ms;
+int saved_ms;
+int idle_ms;
+int test_ms;
+int asleep;
+int dirty;
+int light_was = -1;
+int i;
+int n;
+
+// Slot tracking
+int slot;
+int digit;
+int digit_was;
+int mod_f2;
+int mod_now;
+int mod_was;
+int mod_used;
+int hold_out;
+int view_ms;
+int tap_left;
+int tap_dir;
+int tap_ms;
+
+// Active gun and recoil
+int gun_row;
+int pull;
+int side;
+int shot_every;
+int mag;
+int window;
+int ads_level;
+int hip_level;
+int shots;
+int shot_ms = IDLE_MS;
+int level;
+int in_x;
+int in_y;
+int in_lt;
+int in_rt;
+int move_x;
+int move_y;
+int size;
+int carry_x;
+int carry_y;
+
+// Aim assist: a small circle that keeps the game's own assist awake
+int assist;
+int turn; // thousandths of a circle
+int swing;
+
+// The gun name on screen that scrolls when it is too long
+int name_id;
+int name_x;
+int name_y;
+int name_fits;
+int name_font;
+int name_ink;
+int name_over; // letters that do not fit
+int name_from; // first letter shown
+int name_ms;
+int letter;
+
+init {
+    load_settings();
+    load_guns();
+    if(!value[SETUP_LOGO]) finish_boot();
+}
+
+main {
+    // Read before anything is written, so this includes whatever the Zen has converted from a mouse.
+    in_x = get_val(XB1_RX);
+    in_y = get_val(XB1_RY);
+    in_lt = get_val(XB1_LT);
+    in_rt = get_val(XB1_RT);
+    read_action();
+
+    if(act == ACT_MENU) {
+        if(screen == PLAY) open_menu();
+        else close_screen();
+    } else if(act == ACT_TUNE) {
+        if(screen == PLAY) open_live(TUNE);
+        else if(screen == TUNE) close_screen();
+    } else if(act && screen == MENU) {
+        menu_action();
+    } else if(act && screen == TUNE && !mod_now) {
+        tune_action();
+    }
+
+    timers();
+    if(dirty) {
+        dirty = FALSE;
+        name_over = 0;
+        if(screen == MENU) draw_menu();
+        if(screen == TUNE) draw_tune();
+        if(screen == INPUT) draw_input();
+        if(screen == PLAY) draw_gun();
+    } else if(name_over && !asleep) {
+        name_tick();
+    }
+    light_tick();
+
+    // Hold every output while the menu is open, and until the closing key is released.
+    if(!held) swallow = FALSE;
+    if(screen == MENU || swallow) {
+        block_all_inputs();
+    } else {
+        slot_tick();
+        tap_tick();
+        recoil_tick();
+        assist_tick();
+        if(level || assist) write_aim();
+    }
+}
+
+// Input
+
+function read_action() {
+    mod_f2 = get_keyboard(KEY_F2);
+    mod_now = mod_f2 || get_ival(XB1_VIEW);
+    held = held_action();
+    act = ACT_NONE;
+    if(held != held_was) {
+        held_was = held;
+        held_ms = 0;
+        act = held;
+    } else if(held >= ACT_UP && held <= ACT_RIGHT) {
+        held_ms = held_ms + get_rtime();
+        if(held_ms >= REPEAT_DELAY_MS) {
+            held_ms = REPEAT_DELAY_MS - REPEAT_RATE_MS;
+            act = held;
+        }
+    }
+}
+
+function held_action() {
+    if(get_keyboard(KEY_F1)) return ACT_MENU;
+    if(get_keyboard(KEY_F3)) return ACT_TUNE;
+    if(get_ival(XB1_LT) > TRIGGER_ON && get_ival(XB1_MENU)) return ACT_MENU;
+    if(get_keyboard(KEY_UP) || get_ival(XB1_UP)) return ACT_UP;
+    if(get_keyboard(KEY_DOWN) || get_ival(XB1_DOWN)) return ACT_DOWN;
+    if(get_keyboard(KEY_LEFT) || get_ival(XB1_LEFT)) return ACT_LEFT;
+    if(get_keyboard(KEY_RIGHT) || get_ival(XB1_RIGHT)) return ACT_RIGHT;
+    // Outside the menu, A and B belong to the game once the press that closed it is over.
+    if(get_keyboard(KEY_ENTER) || ((screen == MENU || swallow) && get_ival(XB1_A))) return ACT_ENTER;
+    if(get_keyboard(KEY_BACKSPACE) || ((screen == MENU || swallow) && get_ival(XB1_B))) return ACT_BACK;
+    return ACT_NONE;
+}
+
+// Menu
+
+function open_menu() {
+    booting = FALSE;
+    screen = MENU;
+    depth = RAIL;
+    top = 0;
+    dirty = TRUE;
+}
+
+function open_live(which) {
+    booting = FALSE;
+    screen = which;
+    dirty = TRUE;
+}
+
+function close_screen() {
+    save_all();
+    screen = PLAY;
+    swallow = TRUE;
+    wake();
+}
+
+function menu_action() {
+    dirty = TRUE;
+    if(depth == RAIL) {
+        if(act == ACT_UP) cat = (cat + CAT_COUNT - 1) % CAT_COUNT;
+        if(act == ACT_DOWN) cat = (cat + 1) % CAT_COUNT;
+        if(act == ACT_ENTER || act == ACT_RIGHT) go_to(PAGE, 0);
+        if(act == ACT_BACK) close_screen();
+    } else {
+        count = page_rows();
+        if(act == ACT_UP) row = (row + count - 1) % count;
+        if(act == ACT_DOWN) row = (row + 1) % count;
+        if(cat == CAT_GUNS) {
+            if(act == ACT_ENTER || (act == ACT_RIGHT && depth != SLOTS)) browse_in();
+            else if(act == ACT_BACK || act == ACT_LEFT) browse_out();
+        } else {
+            if(act == ACT_LEFT) change_item(CAT[cat][FIRST] + row, -1);
+            if(act == ACT_RIGHT) change_item(CAT[cat][FIRST] + row, 1);
+            if(act == ACT_ENTER) enter_item(CAT[cat][FIRST] + row);
+            if(act == ACT_BACK) leave_page();
+        }
+    }
+    if(depth == RAIL) top = 0;
+    else if(row < top) top = row;
+    else if(row >= top + ROWS) top = row - ROWS + 1;
+}
+
+function go_to(level_to, row_to) {
+    depth = level_to;
+    row = row_to;
+    top = 0;
+    if(cat == CAT_GUNS && depth == PAGE) row = SEASON_COUNT - 1 - value[SEASON_ID];
+}
+
+function leave_page() {
+    depth = RAIL;
+    save_all();
+}
+
+// Guns: season, then type, then gun, then slot. The newest season is listed first.
+
+function browse_in() {
+    if(depth == PAGE) {
+        change_season(SEASON_COUNT - 1 - row);
+        go_to(KINDS, 0);
+    } else if(depth == KINDS) {
+        pick_kind_row = row;
+        pick_kind = nth_kind(row);
+        go_to(GUNS, 0);
+    } else if(depth == GUNS) {
+        pick_gun_row = row;
+        pick_gun = nth_gun(row);
+        go_to(SLOTS, slot);
+    } else {
+        put_gun(row, pick_gun);
+        save_all();
+        go_to(GUNS, pick_gun_row);
+    }
+}
+
+function browse_out() {
+    if(depth == SLOTS) go_to(GUNS, pick_gun_row);
+    else if(depth == GUNS) go_to(KINDS, pick_kind_row);
+    else if(depth == KINDS) go_to(PAGE, 0);
+    else leave_page();
+}
+
+function change_season(to) {
+    save_guns();
+    set_item(SEASON_ID, to);
+    load_guns();
+}
+
+function page_rows() {
+    if(cat != CAT_GUNS) return CAT[cat][COUNT];
+    if(depth <= PAGE) return SEASON_COUNT;
+    if(depth == KINDS) return kinds_in_season();
+    if(depth == GUNS) return guns_of(pick_kind);
+    return SLOT_COUNT;
+}
+
+function guns_of(which) {
+    count = 0;
+    for(gun = 0; gun < SEASON[value[SEASON_ID]][COUNT]; gun++) {
+        if(GUN[SEASON[value[SEASON_ID]][FIRST] + gun][KIND] == which) count++;
+    }
+    return count;
+}
+
+function kinds_in_season() {
+    n = 0;
+    for(kind = 0; kind < KIND_COUNT; kind++) {
+        if(guns_of(kind)) n++;
+    }
+    return n;
+}
+
+// The type shown on a row, skipping types this season does not have.
+function nth_kind(which) {
+    n = 0;
+    for(kind = 0; kind < KIND_COUNT; kind++) {
+        if(guns_of(kind)) {
+            if(n == which) return kind;
+            n++;
+        }
+    }
+    return 0;
+}
+
+// The gun shown on a row, counted from 1 within its season.
+function nth_gun(which) {
+    n = 0;
+    for(gun = 0; gun < SEASON[value[SEASON_ID]][COUNT]; gun++) {
+        if(GUN[SEASON[value[SEASON_ID]][FIRST] + gun][KIND] == pick_kind) {
+            if(n == which) return gun + 1;
+            n++;
+        }
+    }
+    return 0;
+}
+
+function change_item(id, dir) {
+    if(ITEM[id][TYPE] == TOGGLE) set_item(id, !value[id]);
+    if(ITEM[id][TYPE] == NUMBER) set_item(id, clamp(value[id] + dir * ITEM[id][STEP], ITEM[id][LOW], ITEM[id][HIGH]));
+    if(ITEM[id][TYPE] == GUN_ROW) change_gun(id - SLOT_1, dir);
+}
+
+function enter_item(id) {
+    if(id == SETUP_RESET) {
+        reset_settings();
+        clear_guns();
+        load_guns();
+        save_all();
+    } else if(id == SETUP_TEST) {
+        leave_menu_for(INPUT);
+    } else if(ITEM[id][TYPE] == GUN_ROW) {
+        leave_menu_for(TUNE);
+        goto_slot(id - SLOT_1);
+    } else if(ITEM[id][TYPE] != NUMBER) {
+        change_item(id, 1);
+    }
+}
+
+function leave_menu_for(which) {
+    save_all();
+    swallow = TRUE;
+    open_live(which);
+}
+
+function set_item(id, v) {
+    if(value[id] != v) {
+        value[id] = v;
+        unsaved = TRUE;
+        prepare_gun();
+    }
+}
+
+function tune_action() {
+    if(act == ACT_BACK) {
+        close_screen();
+    } else if(slots[slot]) {
+        if(act == ACT_UP) pull = min(pull + PULL_STEP, PULL_MAX);
+        if(act == ACT_DOWN) pull = max(pull - PULL_STEP, 0);
+        if(act == ACT_LEFT) side = max(side - 1, -SIDE_MAX);
+        if(act == ACT_RIGHT) side = min(side + 1, SIDE_MAX);
+        if(act == ACT_ENTER) {
+            pull = GUN[gun_row][PRESET];
+            side = 0;
+        }
+        guns_unsaved = TRUE;
+        dirty = TRUE;
+        prepare_gun();
+    }
+}
+
+// Settings
+
+function reset_settings() {
+    for(i = 0; i < ITEM_COUNT; i++) set_item(i, ITEM[i][START]);
+}
+
+function load_settings() {
+    reset_settings();
+    unsaved = FALSE;
+    if(get_pvar(SPVAR_1, 0, SAVE_MAGIC, 0) == SAVE_MAGIC && get_pvar(SPVAR_2, 0, 1000, 0) == SAVE_VERSION) {
+        for(i = 0; i < ITEM_COUNT; i++) {
+            value[i] = get_pvar(SPVAR_1 + SAVE_FIRST + i, ITEM[i][LOW], ITEM[i][HIGH], ITEM[i][START]);
+        }
+    }
+}
+
+function save_all() {
+    save_guns();
+    if(unsaved) {
+        for(i = 0; i < ITEM_COUNT; i++) set_pvar(SPVAR_1 + SAVE_FIRST + i, value[i]);
+        set_pvar(SPVAR_2, SAVE_VERSION);
+        set_pvar(SPVAR_1, SAVE_MAGIC);
+        unsaved = FALSE;
+        saved_ms = SAVED_MS;
+    }
+}
+
+// Guns
+
+function season_base() {
+    return GUNS_BASE + value[SEASON_ID] * SEASON_SIZE;
+}
+
+function gun_base() {
+    return season_base() + SEASON_GUNS_FIRST + (slots[slot] - 1) * 2;
+}
+
+// Forgets every saved slot and all tuning, so the presets apply again.
+function clear_guns() {
+    for(i = 0; i < SEASON_COUNT * SEASON_SIZE; i++) set_bvar(GUNS_BASE + i, 0);
+    set_bvar(1, GUNS_VERSION);
+    set_bvar(0, SAVE_MAGIC);
+    guns_unsaved = FALSE;
+}
+
+function load_guns() {
+    if(get_bvar(0) != SAVE_MAGIC || get_bvar(1) != GUNS_VERSION) clear_guns();
+    for(i = 0; i < SLOT_COUNT; i++) {
+        n = get_bvar(season_base() + i);
+        if(n < 1 || n > SEASON[value[SEASON_ID]][COUNT] + 1) slots[i] = SEASON[value[SEASON_ID]][LOADOUT + i];
+        else slots[i] = n - 1;
+    }
+    load_gun();
+}
+
+function load_gun() {
+    pull = 0;
+    side = 0;
+    shots = 0;
+    shot_ms = IDLE_MS;
+    if(slots[slot]) {
+        gun_row = SEASON[value[SEASON_ID]][FIRST] + slots[slot] - 1;
+        pull = GUN[gun_row][PRESET];
+        n = get_bvar(gun_base());
+        if(n > 0 && n <= PULL_MAX + 1) pull = n - 1;
+        n = get_bvar(gun_base() + 1);
+        if(n >= SIDE_ZERO - SIDE_MAX && n <= SIDE_ZERO + SIDE_MAX) side = n - SIDE_ZERO;
+    }
+    prepare_gun();
+    wake();
+}
+
+function save_guns() {
+    if(guns_unsaved) {
+        for(i = 0; i < SLOT_COUNT; i++) set_bvar(season_base() + i, slots[i] + 1);
+        if(slots[slot]) save_tuning();
+        guns_unsaved = FALSE;
+        saved_ms = SAVED_MS;
+    }
+}
+
+// A gun left on its preset stays unmarked, so later preset updates still reach it.
+function save_tuning() {
+    n = pull + 1;
+    if(pull == GUN[gun_row][PRESET]) n = 0;
+    set_bvar(gun_base(), n);
+    n = side + SIDE_ZERO;
+    if(!side) n = 0;
+    set_bvar(gun_base() + 1, n);
+}
+
+function change_gun(which, dir) {
+    n = SEASON[value[SEASON_ID]][COUNT] + 1;
+    put_gun(which, (slots[which] + dir + n) % n);
+}
+
+function put_gun(which, to) {
+    save_guns();
+    slots[which] = to;
+    if(which == slot) load_gun();
+    guns_unsaved = TRUE;
+    quick_ms = QUICK_SAVE_MS;
+}
+
+// Works out the pull once, so the main loop only has to add it.
+function prepare_gun() {
+    if(slots[slot]) {
+        shot_every = GUN[gun_row][SHOT_MS];
+        mag = GUN[gun_row][MAG];
+        window = min(shot_every, KICK_MS);
+        ads_level = pull_level(value[RECOIL_ADS]);
+        hip_level = pull_level(value[RECOIL_LOOK]);
+    }
+}
+
+// Stick movement in tenths of a percent. A lower sensitivity turns slower, so it needs more.
+function pull_level(sens) {
+    n = GUN[gun_row][VERT] * PULL_SCALE;
+    n = n / sens;
+    n = n * value[RECOIL_STRENGTH];
+    n = n / 100;
+    n = n * pull / 10;
+    return min(n / window, LEVEL_MAX);
+}
+
+// Slots. The Zen cannot see the game, so it follows the buttons that switch guns.
+
+function slot_tick() {
+    digit = 0;
+    if(get_keyboard(KEY_1)) digit = 1;
+    if(get_keyboard(KEY_2)) digit = 2;
+    if(get_keyboard(KEY_3)) digit = 3;
+    if(get_keyboard(KEY_4)) digit = 4;
+    if(get_keyboard(KEY_5)) digit = 5;
+
+    if(mod_now) {
+        if(!mod_was) mod_used = FALSE;
+        mod_was = 1 + mod_f2;
+        hold_out = TRUE;
+        if(digit && digit != digit_was) fix_slot(digit - 1);
+        if(event_press(XB1_LB)) fix_slot((slot + SLOT_COUNT - 1) % SLOT_COUNT);
+        if(event_press(XB1_RB)) fix_slot((slot + 1) % SLOT_COUNT);
+        if(act == ACT_UP || act == ACT_DOWN) {
+            mod_used = TRUE;
+            if(act == ACT_UP) change_gun(slot, -1);
+            else change_gun(slot, 1);
+        }
+    } else {
+        if(mod_was && !mod_used) {
+            if(mod_was == 2) change_gun(slot, 1);
+            else view_ms = VIEW_TAP_MS;
+        }
+        mod_was = 0;
+        if(digit && digit != digit_was) goto_slot(digit - 1);
+        if(!hold_out) {
+            if(event_press(XB1_LB)) set_slot((slot + SLOT_COUNT - 1) % SLOT_COUNT);
+            if(event_press(XB1_RB)) set_slot((slot + 1) % SLOT_COUNT);
+        }
+    }
+    digit_was = digit;
+
+    // Keep View combinations away from the game until every button in them is released.
+    if(!mod_now && !get_ival(XB1_LB) && !get_ival(XB1_RB) && !get_ival(XB1_UP) && !get_ival(XB1_DOWN)) hold_out = FALSE;
+    if(hold_out) {
+        set_val(XB1_VIEW, 0);
+        set_val(XB1_LB, 0);
+        set_val(XB1_RB, 0);
+    }
+    if(hold_out || screen == TUNE) {
+        set_val(XB1_UP, 0);
+        set_val(XB1_DOWN, 0);
+        set_val(XB1_LEFT, 0);
+        set_val(XB1_RIGHT, 0);
+    }
+    if(view_ms > 0) {
+        set_val(XB1_VIEW, 100);
+        view_ms = view_ms - get_rtime();
+    }
+}
+
+function fix_slot(to) {
+    mod_used = TRUE;
+    set_slot(to);
+}
+
+function set_slot(to) {
+    if(to != slot) {
+        save_guns();
+        slot = to;
+        load_gun();
+    }
+}
+
+// Switches guns in the game as well, by tapping LB or RB.
+function goto_slot(to) {
+    tap_left = tap_left + to - slot;
+    set_slot(to);
+}
+
+function tap_tick() {
+    if(tap_ms <= 0 && tap_left) {
+        tap_dir = 1;
+        if(tap_left < 0) tap_dir = -1;
+        tap_left = tap_left - tap_dir;
+        tap_ms = TAP_CYCLE_MS;
+    }
+    if(tap_ms > 0) {
+        if(tap_ms > TAP_GAP_MS) {
+            if(tap_dir > 0) set_val(XB1_RB, 100);
+            else set_val(XB1_LB, 100);
+        }
+        tap_ms = tap_ms - get_rtime();
+    }
+}
+
+// Recoil. Counts shots from the gun's fire rate and pulls once for each.
+
+function recoil_tick() {
+    if(shot_ms < IDLE_MS) shot_ms = shot_ms + get_rtime();
+    if(slots[slot] && in_rt > TRIGGER_ON) {
+        if(shots < mag && shot_ms >= shot_every) {
+            if(shots && shot_ms < shot_every * 2) shot_ms = shot_ms - shot_every;
+            else shot_ms = 0;
+            shots = shots + 1;
+        }
+    } else {
+        shots = 0;
+    }
+
+    level = 0;
+    if(value[RECOIL_ON] && slots[slot] && shot_ms < window) {
+        if(in_lt > TRIGGER_ON) level = ads_level;
+        else if(value[RECOIL_HIP]) level = hip_level;
+    }
+}
+
+// The Zen cannot see targets and cannot make the game's assist stronger. The game helps while the
+// right stick is moving, so this moves it in a small circle, which adds up to no movement at all.
+function assist_tick() {
+    assist = 0;
+    if(value[ASSIST_ON]) {
+        if(in_lt > TRIGGER_ON) {
+            if(!value[ASSIST_FIRE] || in_rt > TRIGGER_ON) assist = value[ASSIST_SIZE] * 10;
+        } else if(value[ASSIST_HIP] && in_rt > TRIGGER_ON) {
+            assist = value[ASSIST_SIZE] * 10;
+        }
+    }
+    if(assist) turn = (turn + get_rtime() * value[ASSIST_SPEED]) % 1000;
+    else turn = 0;
+}
+
+// Adds the pull and the assist circle to your own aim, in tenths of a percent, then writes the stick once.
+// The game ignores small movements, so take the deadzone off first and put it back after.
+function write_aim() {
+    move_x = in_x * 10;
+    move_y = in_y * 10;
+    n = value[RECOIL_DEADZONE] * 10;
+    size = isqrt(move_x * move_x + move_y * move_y);
+    if(size > n) {
+        move_x = move_x * (size - n);
+        move_x = move_x / size;
+        move_y = move_y * (size - n);
+        move_y = move_y / size;
+        size = size - n;
+    } else {
+        move_x = 0;
+        move_y = 0;
+        size = 0;
+    }
+    if(level) {
+        move_x = move_x + side * 10;
+        move_y = move_y + level;
+    }
+    if(assist && size < ASSIST_FADE) {
+        assist = assist * (ASSIST_FADE - size);
+        assist = assist / ASSIST_FADE;
+        size = turn * CIRCLE_STEPS / 1000;
+        swing = assist * CIRCLE[size];
+        move_x = move_x + swing / 100;
+        size = (size + CIRCLE_STEPS - 8) % CIRCLE_STEPS;
+        swing = assist * CIRCLE[size];
+        move_y = move_y + swing / 100;
+    }
+    size = isqrt(move_x * move_x + move_y * move_y);
+    if(size) {
+        move_x = move_x * (size + n);
+        move_x = move_x / size;
+        move_y = move_y * (size + n);
+        move_y = move_y / size;
+    }
+
+    // Carry the leftover tenths, so a pull of 5.5% really averages 5.5%.
+    move_x = clamp(move_x + carry_x, -1000, 1000);
+    move_y = clamp(move_y + carry_y, -1000, 1000);
+    in_x = move_x / 10;
+    in_y = move_y / 10;
+    carry_x = move_x - in_x * 10;
+    carry_y = move_y - in_y * 10;
+    set_val(XB1_RX, in_x);
+    set_val(XB1_RY, in_y);
+}
+
+// Boot, idle and light
+
+function timers() {
+    if(saved_ms > 0) {
+        saved_ms = saved_ms - get_rtime();
+        if(saved_ms <= 0 && screen == MENU) dirty = TRUE;
+    }
+    if(quick_ms > 0) {
+        quick_ms = quick_ms - get_rtime();
+        if(quick_ms <= 0) save_guns();
+    }
+    if(booting) boot_tick();
+    else if(screen == PLAY) idle_tick();
+    if(screen == INPUT) {
+        test_ms = test_ms + get_rtime();
+        if(test_ms >= TEST_FRAME_MS) {
+            test_ms = 0;
+            dirty = TRUE;
+        }
+    }
+}
+
+function boot_tick() {
+    dirty = FALSE;
+    boot_ms = boot_ms + get_rtime();
+    if(boot_ms >= BOOT_END_MS) {
+        finish_boot();
+    } else if(boot_ms / BOOT_FRAME_MS != boot_frame) {
+        boot_frame = boot_ms / BOOT_FRAME_MS;
+        draw_logo(boot_ms);
+    }
+}
+
+function finish_boot() {
+    booting = FALSE;
+    wake();
+}
+
+function wake() {
+    idle_ms = 0;
+    asleep = FALSE;
+    dirty = TRUE;
+}
+
+function idle_tick() {
+    if(!asleep && value[SETUP_SLEEP]) {
+        idle_ms = idle_ms + get_rtime();
+        if(idle_ms >= value[SETUP_SLEEP] * 1000) {
+            asleep = TRUE;
+            cls_oled(OLED_BLACK);
+        }
+    }
+}
+
+function light_tick() {
+    n = LIGHT_IDLE;
+    if(screen != PLAY || booting) n = LIGHT_MENU;
+    if(saved_ms > 0) n = LIGHT_SAVED;
+    if(!value[SETUP_LIGHT]) n = LIGHT_OFF;
+    if(n != light_was) {
+        light_was = n;
+        set_rgb(LIGHT[n][0], LIGHT[n][1], LIGHT[n][2]);
+    }
+}
+
+// Drawing
+
+// Draws the logo as it looks t milliseconds into the boot animation.
+function draw_logo(t) {
+    cls_oled(OLED_BLACK);
+    rect_oled(6, 5, 4, clamp(t * 54 / 400, 1, 54), TRUE, OLED_WHITE);
+    if(t > 350) {
+        image_oled(20, 4, OLED_WHITE, FALSE, addr(LOGO));
+        n = 82 - (t - 350) * 82 / 500;
+        if(n > 0) rect_oled(102 - n, 3, n, 40, TRUE, OLED_BLACK);
+    }
+    if(t > 900) rect_oled(112, 5, 8, 8, TRUE, OLED_WHITE);
+    if(t > 1000) rect_oled(20, 45, clamp((t - 1000) * 100 / 250, 1, 100), 1, TRUE, OLED_WHITE);
+    for(i = 0; i < 9; i++) {
+        if(t > 1120 + i * 70) {
+            putc_oled(1, WORDMARK[i]);
+            if(i == 5) {
+                rect_oled(74, 49, 11, 13, TRUE, OLED_WHITE);
+                puts_oled(76, 51, OLED_FONT_SMALL, 1, OLED_BLACK);
+            } else {
+                puts_oled(21 + i * 11, 51, OLED_FONT_SMALL, 1, OLED_WHITE);
+            }
+        }
+    }
+}
+
+function draw_menu() {
+    cls_oled(OLED_BLACK);
+
+    // Rail. The box is solid while the rail has focus, outlined while the items do.
+    image_oled(6, 0, OLED_WHITE, FALSE, addr(ICON_SMALL[(cat + CAT_COUNT - 1) % CAT_COUNT]));
+    image_oled(6, 48, OLED_WHITE, FALSE, addr(ICON_SMALL[(cat + 1) % CAT_COUNT]));
+    rect_oled(0, 18, 28, 28, depth == RAIL, OLED_WHITE);
+    image_oled(2, 20, depth != RAIL, FALSE, addr(ICON_BIG[cat]));
+    rect_oled(29, 0, 1, 64, TRUE, OLED_WHITE);
+
+    // The title says where you are: page, season, type or gun.
+    if(cat != CAT_GUNS || depth <= PAGE) print(33, 0, OLED_FONT_SMALL, OLED_WHITE, addr(CAT_NAME[cat]));
+    else if(depth == KINDS) print(33, 0, OLED_FONT_SMALL, OLED_WHITE, addr(SEASON_NAME[value[SEASON_ID]]));
+    else if(depth == GUNS) print(33, 0, OLED_FONT_SMALL, OLED_WHITE, addr(KIND_NAME[pick_kind]));
+    else draw_name(pick_gun, 33, 0, 13, OLED_FONT_SMALL, OLED_WHITE, 0);
+    if(saved_ms > 0 && depth != KINDS && depth != SLOTS) print(92, 0, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_SAVED));
+    rect_oled(32, 11, 96, 1, TRUE, OLED_WHITE);
+
+    size = page_rows();
+    for(i = 0; i < ROWS; i++) {
+        if(i < size) {
+            level = !(depth != RAIL && top + i == row);
+            if(!level) rect_oled(32, 13 + i * 13, 96, 12, TRUE, OLED_WHITE);
+            if(cat == CAT_GUNS) draw_browse(top + i, 14 + i * 13, level);
+            else draw_row(CAT[cat][FIRST] + top + i, 13 + i * 13, level);
+        }
+    }
+}
+
+// One row of the Guns page. Numbers on the right count guns, or show the slot a gun is in.
+function draw_browse(which, y, ink) {
+    if(depth <= PAGE) {
+        which = SEASON_COUNT - 1 - which;
+        print(33, y, OLED_FONT_SMALL, ink, addr(SEASON_NAME[which]));
+        draw_number(SEASON[which][COUNT], 127, y, ink);
+    } else if(depth == KINDS) {
+        which = nth_kind(which);
+        print(33, y, OLED_FONT_SMALL, ink, addr(KIND_NAME[which]));
+        draw_number(guns_of(which), 127, y, ink);
+    } else if(depth == GUNS) {
+        which = nth_gun(which);
+        show_name(which, 33, y, 12, OLED_FONT_SMALL, ink);
+        for(kind = 0; kind < SLOT_COUNT; kind++) {
+            if(slots[kind] == which) draw_number(kind + 1, 127, y, ink);
+        }
+    } else {
+        print(33, y, OLED_FONT_SMALL, ink, addr(ITEM_NAME[SLOT_1 + which]));
+        show_name(slots[which], 47, y, 11, OLED_FONT_SMALL, ink);
+    }
+}
+
+function draw_row(id, y, ink) {
+    print(33, y + 1, OLED_FONT_SMALL, ink, addr(ITEM_NAME[id]));
+    if(ITEM[id][TYPE] == TOGGLE) {
+        if(value[id]) print(113, y + 1, OLED_FONT_SMALL, ink, addr(TXT_ON));
+        else print(106, y + 1, OLED_FONT_SMALL, ink, addr(TXT_OFF));
+    }
+    if(ITEM[id][TYPE] == NUMBER) draw_number(value[id], 127, y + 1, ink);
+    if(ITEM[id][TYPE] == GUN_ROW) show_name(slots[id - SLOT_1], 47, y + 1, 11, OLED_FONT_SMALL, ink);
+    if(ITEM[id][TYPE] == BUTTON) print(113, y + 1, OLED_FONT_SMALL, ink, addr(TXT_GO));
+}
+
+// Draws the name of a gun in this season, from a given letter, in a space that fits so many letters.
+function draw_name(id, x, y, fits, font, ink, from) {
+    if(id) {
+        id = SEASON[value[SEASON_ID]][FIRST] + id - 1;
+        fits = min(fits, NAME[id][0]);
+        for(letter = 1; letter <= fits; letter++) putc_oled(letter, NAME[id][from + letter]);
+        puts_oled(x, y, font, fits, ink);
+    } else {
+        print(x, y, font, ink, addr(TXT_NONE));
+    }
+}
+
+// Draws a name and, if it is too long, lets it scroll. In the menu only the chosen row scrolls.
+function show_name(id, x, y, fits, font, ink) {
+    draw_name(id, x, y, fits, font, ink, 0);
+    if(id && (screen != MENU || !ink)) {
+        name_id = id;
+        name_x = x;
+        name_y = y;
+        name_fits = fits;
+        name_font = font;
+        name_ink = ink;
+        name_over = max(NAME[SEASON[value[SEASON_ID]][FIRST] + id - 1][0] - fits, 0);
+        name_from = 0;
+        name_ms = 0;
+    }
+}
+
+// Rest at the start, move one letter at a time, rest at the end, and go again.
+// Only the name is redrawn, in the same place and with the same number of letters.
+function name_tick() {
+    name_ms = name_ms + get_rtime();
+    n = NAME_STEP_MS;
+    if(name_from == 0 || name_from == name_over) n = NAME_WAIT_MS;
+    if(name_ms >= n) {
+        name_ms = 0;
+        name_from = (name_from + 1) % (name_over + 1);
+        draw_name(name_id, name_x, name_y, name_fits, name_font, name_ink, name_from);
+    }
+}
+
+// Shown while you play: season, slot, gun and its pull.
+function draw_gun() {
+    cls_oled(OLED_BLACK);
+    print(3, 1, OLED_FONT_SMALL, OLED_WHITE, addr(SEASON_NAME[value[SEASON_ID]]));
+    print(89, 1, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_SLOT));
+    draw_number(slot + 1, 126, 1, OLED_WHITE);
+    rect_oled(0, 14, 128, 1, TRUE, OLED_WHITE);
+    show_name(slots[slot], 3, 23, 11, OLED_FONT_MEDIUM, OLED_WHITE);
+    if(slots[slot]) {
+        if(!value[RECOIL_ON]) {
+            print(3, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_NO_RECOIL));
+        } else if(pull) {
+            print(3, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_PULL));
+            draw_number(pull, 59, 50, OLED_WHITE);
+            print(70, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_SIDE));
+            draw_number(side, 126, 50, OLED_WHITE);
+        } else {
+            print(3, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_NO_PULL));
+        }
+    }
+}
+
+function draw_tune() {
+    cls_oled(OLED_BLACK);
+    rect_oled(0, 0, 128, 12, TRUE, OLED_WHITE);
+    if(value[RECOIL_ON]) print(3, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_TUNE));
+    else print(3, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_TUNE_OFF));
+    show_name(slots[slot], 3, 15, 11, OLED_FONT_MEDIUM, OLED_WHITE);
+    if(slots[slot]) {
+        print(3, 38, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_PULL));
+        rect_oled(35, 39, 62, 8, FALSE, OLED_WHITE);
+        n = pull * 58 / PULL_MAX;
+        if(n) rect_oled(37, 41, n, 4, TRUE, OLED_WHITE);
+        draw_number(pull, 126, 38, OLED_WHITE);
+
+        print(3, 52, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_SIDE));
+        rect_oled(35, 56, 62, 1, TRUE, OLED_WHITE);
+        rect_oled(65 + side * 29 / SIDE_MAX, 52, 3, 9, TRUE, OLED_WHITE);
+        draw_number(side, 126, 52, OLED_WHITE);
+    }
+}
+
+// RAW is the controller plugged into the Zen. ALL also shows whatever the Zen converts.
+function draw_input() {
+    cls_oled(OLED_BLACK);
+    rect_oled(0, 0, 128, 12, TRUE, OLED_WHITE);
+    print(3, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_INPUT));
+    print(77, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_RAW));
+    print(105, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_ALL));
+    print(3, 14, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_RX));
+    draw_number(get_ival(XB1_RX), 98, 14, OLED_WHITE);
+    draw_number(in_x, 126, 14, OLED_WHITE);
+    print(3, 27, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_RY));
+    draw_number(get_ival(XB1_RY), 98, 27, OLED_WHITE);
+    draw_number(in_y, 126, 27, OLED_WHITE);
+    print(3, 40, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_LT));
+    draw_number(get_ival(XB1_LT), 98, 40, OLED_WHITE);
+    draw_number(in_lt, 126, 40, OLED_WHITE);
+    print(3, 53, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_RT));
+    draw_number(get_ival(XB1_RT), 98, 53, OLED_WHITE);
+    draw_number(in_rt, 126, 53, OLED_WHITE);
+}
+
+// Prints v with its last digit ending at x = right.
+function draw_number(v, right, y, ink) {
+    n = 1;
+    if(abs(v) > 9) n = 2;
+    if(abs(v) > 99) n = 3;
+    if(n == 3) putc_oled(1, 48 + abs(v) / 100);
+    if(n > 1) putc_oled(n - 1, 48 + abs(v) / 10 % 10);
+    putc_oled(n, 48 + abs(v) % 10);
+    puts_oled(right - n * 7, y, OLED_FONT_SMALL, n, ink);
+    if(v < 0) {
+        putc_oled(1, ASCII_MINUS);
+        puts_oled(right - 7 - n * 7, y, OLED_FONT_SMALL, 1, ink);
+    }
+}
