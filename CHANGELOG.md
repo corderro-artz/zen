@@ -9,6 +9,8 @@ Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested o
 - **Slots no longer follow LB and RB.** Hold View and tap LB or RB, or press 1 to 5. The game receives none of it, so changing the slot never switches guns. The number keys no longer tap LB and RB either, so map those to two other keys if you play with a keyboard.
 - **New Game page** for your Fortnite sensitivity: horizontal and vertical, for looking and for aiming, plus the deadzone. The pull and the side push are worked out from it.
 - **Aim assist has separate sizes and speeds** for aiming and hip fire. A size of 0 turns that half off.
+- **Preset or Custom for every gun.** The preset is worked out from the gun data to cancel its average climb. Your own tuning is kept next to it, and you can switch between them with Enter in live tuning, or by holding View and tapping D-pad left or right. Tuning from 0.0.0-alpha opens as Custom.
+- Presets for guns slower than 200 ms per shot now follow a smooth curve instead of one step at 50%, so 9 of them changed.
 - The pull starts again after a reload while you keep firing, using each gun's listed reload time.
 - Tuning saves itself two seconds after the last change.
 

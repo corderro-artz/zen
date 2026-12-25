@@ -12,7 +12,9 @@
 //   Enter your Fortnite sensitivity on the Game page. The pull is worked out from it.
 //   Everything that changes your aim starts off. Turn on Recoil, Control and Aim, Assist in the menu.
 //   To put any gun in a slot: menu, Guns, then season, type, gun and slot.
-//   While tuning: up and down change pull, left and right change side, Enter restores the preset.
+//   While tuning: up and down change pull, left and right change side. That makes the gun's Custom tuning.
+//   Preset or Custom     Enter, tuning     hold View, D-pad left or right
+//   Preset is worked out from the gun data. Custom is yours, and each gun remembers both.
 
 define CAT_COUNT = 9;
 define ROWS = 4;
@@ -34,6 +36,7 @@ define SEASON_GUNS_MAX = 60;
 define SEASON_COUNT = 2;
 define KIND_COUNT = 6;
 define SIDE_ZERO = 101;
+define PRESET_USED = 1000; // added to a saved pull while the gun is on its preset
 
 define BOOT_FRAME_MS = 40;
 define BOOT_END_MS = 2600;
@@ -190,10 +193,11 @@ const uint8 NAME[][] = {
 // Vertical recoil x 100, milliseconds per shot, magazine, starting pull %, type, reload in milliseconds.
 // Recoil, fire rate, magazine and reload are from fndb.gg, read on 25 December 2026.
 //
-// The starting pull follows one rule:
-//   200 ms or less per shot   100, because the gun never settles between shots
-//   201 to 450 ms              50, because it settles part of the way by itself
-//   slower, or no recoil listed  0
+// The preset cancels the average climb, which is all a script can cancel. The source lists sideways
+// recoil without a direction, and spread is random, so neither has an average to pull against.
+// A gun that waits longer than 200 ms settles by itself before the next shot, so its preset is what is left:
+//   pull % = 100 x e^(-6 x (milliseconds per shot - 200) / 1000), to the nearest 5
+// The 200 ms and the 6 are estimates. The source does not list how fast guns settle.
 // Guns with no recoil listed are entered as 100 so they can still be tuned by hand.
 // Reload is the middle rarity, or 0 if none is listed.
 // Knock Tally Shotgun's magazine grows during a match, so it is entered as 20 instead of 12.
@@ -203,7 +207,7 @@ const int16 GUN[][] = {
     { 225, 118, 32, 100, AR, 2680 },         // Bundlebuss Repeater Rifle
     { 213, 118, 35, 100, AR, 2340 },         // Amplified Bundlebuss Repeater Rifle
     { 630, 159, 45, 100, AR, 3250 },         // Flapjack Rifle
-    { 90, 385, 30, 50, AR, 2600 },           // Surgical Burst Rifle
+    { 90, 385, 30, 35, AR, 2600 },           // Surgical Burst Rifle
     { 126, 110, 26, 100, SMG, 1950 },        // Tactical Submachine Gun
     { 119, 116, 26, 100, SMG, 1700 },        // Throttled Tactical Submachine Gun
     { 180, 74, 33, 100, SMG, 2400 },         // Machine SMG
@@ -211,9 +215,9 @@ const int16 GUN[][] = {
     { 189, 157, 14, 100, PISTOL, 1550 },     // Sidearm Pistol
     { 950, 3030, 1, 0, PISTOL, 2970 },       // Flint-Knock Pistol
     { 810, 1176, 4, 0, SHOTGUN, 4900 },      // Sentinel Pump Shotgun
-    { 360, 667, 8, 0, SHOTGUN, 5500 },       // Auto Shotgun
-    { 360, 435, 8, 50, SHOTGUN, 4300 },      // Frenzy Auto Shotgun
-    { 340, 400, 8, 50, SHOTGUN, 3650 },      // Oscar's Frenzy Auto Shotgun
+    { 360, 667, 8, 5, SHOTGUN, 5500 },       // Auto Shotgun
+    { 360, 435, 8, 25, SHOTGUN, 4300 },      // Frenzy Auto Shotgun
+    { 340, 400, 8, 30, SHOTGUN, 3650 },      // Oscar's Frenzy Auto Shotgun
     { 450, 1000, 1, 0, SHOTGUN, 1805 },      // Gilded Dragoon Shotgun
     { 425, 1000, 1, 0, SHOTGUN, 1670 },      // Headhunter Gilded Dragoon Shotgun
     { 540, 1042, 6, 0, SHOTGUN, 5000 },      // Lever Action Shotgun
@@ -238,9 +242,9 @@ const int16 GUN[][] = {
     { 180, 96, 28, 100, SMG, 1840 },         // Infinite Veiled Precision SMG
     { 264, 87, 40, 100, SMG, 2130 },         // Infinite Hailstorm
     { 360, 130, 21, 100, PISTOL, 2630 },     // Lancehead Pistol
-    { 450, 444, 5, 50, PISTOL, 2200 },       // Last Gasp Pistol
-    { 340, 256, 12, 50, PISTOL, 2290 },      // Infinite Lancehead Pistol
-    { 425, 444, 5, 50, PISTOL, 1870 },       // Infinite Last Gasp Pistol
+    { 450, 444, 5, 25, PISTOL, 2200 },       // Last Gasp Pistol
+    { 340, 256, 12, 70, PISTOL, 2290 },      // Infinite Lancehead Pistol
+    { 425, 444, 5, 25, PISTOL, 1870 },       // Infinite Last Gasp Pistol
     { 100, 148, 20, 0, PISTOL, 0 },       // Where We Droppin Pistol, no recoil listed
     { 100, 148, 21, 0, PISTOL, 0 },       // Who We Droppin Pistol, no recoil listed
     { 255, 167, 20, 100, SHOTGUN, 2600 },    // Knock Tally Shotgun
@@ -249,8 +253,8 @@ const int16 GUN[][] = {
     { 240, 167, 20, 100, SHOTGUN, 2080 },    // Infinite Knock Tally Shotgun
     { 1007, 1250, 3, 0, SHOTGUN, 4890 },     // Infinite Shatterpoint Shotgun
     { 595, 1316, 8, 0, SHOTGUN, 5180 },      // Infinite Thunder Shotgun
-    { 90, 500, 10, 0, DMR, 3020 },           // Wall Warden DMR
-    { 85, 556, 10, 0, DMR, 2630 },           // Infinite Wall Warden DMR
+    { 90, 500, 10, 15, DMR, 3020 },           // Wall Warden DMR
+    { 85, 556, 10, 10, DMR, 2630 },           // Infinite Wall Warden DMR
     { 100, 500, 30, 0, SPECIAL, 0 },      // Stormbreaker, no recoil listed
     { 100, 500, 30, 0, SPECIAL, 0 },      // Gambit's Deck, no recoil listed
     { 100, 500, 30, 0, SPECIAL, 0 }       // Cyclops' Visor, no recoil listed
@@ -274,7 +278,8 @@ const string TXT_RY = "Aim Y";
 const string TXT_LT = "Aim LT";
 const string TXT_RT = "Fire RT";
 const string TXT_NO_RECOIL = "Recoil off";
-const string TXT_TUNE_OFF = "Recoil is off";
+const string TXT_PRESET = "Preset";
+const string TXT_CUSTOM = "Custom";
 
 // Once around a circle, as the cosine x 100. A quarter turn earlier gives the sine.
 const int8 CIRCLE[] = {
@@ -511,6 +516,10 @@ int view_ms;
 int gun_row;
 int pull;
 int side;
+int custom; // the gun uses your own tuning, not its preset
+int own;    // it has tuning of your own to go back to
+int my_pull;
+int my_side;
 int shot_every;
 int mag;
 int reload;
@@ -823,20 +832,42 @@ function set_item(id, v) {
 function tune_action() {
     if(act == ACT_BACK) {
         close_screen();
+    } else if(act == ACT_ENTER) {
+        flip_tune();
     } else if(slots[slot]) {
-        if(act == ACT_UP) pull = min(pull + PULL_STEP, PULL_MAX);
-        if(act == ACT_DOWN) pull = max(pull - PULL_STEP, 0);
-        if(act == ACT_LEFT) side = max(side - 1, -SIDE_MAX);
-        if(act == ACT_RIGHT) side = min(side + 1, SIDE_MAX);
-        if(act == ACT_ENTER) {
-            pull = GUN[gun_row][PRESET];
-            side = 0;
-        }
-        guns_unsaved = TRUE;
-        quick_ms = QUICK_SAVE_MS;
-        dirty = TRUE;
-        prepare_gun();
+        custom = TRUE;
+        if(act == ACT_UP) my_pull = min(my_pull + PULL_STEP, PULL_MAX);
+        if(act == ACT_DOWN) my_pull = max(my_pull - PULL_STEP, 0);
+        if(act == ACT_LEFT) my_side = max(my_side - 1, -SIDE_MAX);
+        if(act == ACT_RIGHT) my_side = min(my_side + 1, SIDE_MAX);
+        keep_tune();
     }
+}
+
+// Switches the gun between its preset and your own tuning. Neither is lost.
+function flip_tune() {
+    if(slots[slot]) {
+        custom = !custom;
+        keep_tune();
+    }
+}
+
+function keep_tune() {
+    own = my_side || my_pull != GUN[gun_row][PRESET];
+    guns_unsaved = TRUE;
+    quick_ms = QUICK_SAVE_MS;
+    use_tune();
+    wake();
+}
+
+function use_tune() {
+    pull = my_pull;
+    side = my_side;
+    if(!custom) {
+        side = 0;
+        if(slots[slot]) pull = GUN[gun_row][PRESET];
+    }
+    prepare_gun();
 }
 
 // Settings
@@ -906,19 +937,30 @@ function load_guns() {
 }
 
 function load_gun() {
-    pull = 0;
-    side = 0;
+    custom = FALSE;
+    own = FALSE;
+    my_pull = 0;
+    my_side = 0;
     shots = 0;
     shot_ms = IDLE_MS;
     if(slots[slot]) {
         gun_row = SEASON[value[SEASON_ID]][FIRST] + slots[slot] - 1;
-        pull = GUN[gun_row][PRESET];
+        my_pull = GUN[gun_row][PRESET];
         n = get_bvar(gun_base());
-        if(n > 0 && n <= PULL_MAX + 1) pull = n - 1;
+        custom = n < PRESET_USED;
+        if(!custom) n = n - PRESET_USED;
+        if(n > 0 && n <= PULL_MAX + 1) {
+            my_pull = n - 1;
+            own = TRUE;
+        }
         n = get_bvar(gun_base() + 1);
-        if(n >= SIDE_ZERO - SIDE_MAX && n <= SIDE_ZERO + SIDE_MAX) side = n - SIDE_ZERO;
+        if(n >= SIDE_ZERO - SIDE_MAX && n <= SIDE_ZERO + SIDE_MAX) {
+            my_side = n - SIDE_ZERO;
+            own = TRUE;
+        }
+        if(!own) custom = FALSE;
     }
-    prepare_gun();
+    use_tune();
     wake();
 }
 
@@ -931,13 +973,16 @@ function save_guns() {
     }
 }
 
-// A gun left on its preset stays unmarked, so later preset updates still reach it.
+// A gun with no tuning of its own stays unmarked, so later preset updates still reach it.
 function save_tuning() {
-    n = pull + 1;
-    if(pull == GUN[gun_row][PRESET]) n = 0;
+    n = 0;
+    if(own) {
+        n = my_pull + 1;
+        if(!custom) n = n + PRESET_USED;
+    }
     set_bvar(gun_base(), n);
-    n = side + SIDE_ZERO;
-    if(!side) n = 0;
+    n = 0;
+    if(own) n = my_side + SIDE_ZERO;
     set_bvar(gun_base() + 1, n);
 }
 
@@ -1016,6 +1061,11 @@ function slot_tick() {
             mod_used = TRUE;
             if(act == ACT_UP) change_gun(slot, -1);
             else change_gun(slot, 1);
+        }
+        // Once per press, not while it is held.
+        if((act == ACT_LEFT || act == ACT_RIGHT) && !held_ms) {
+            mod_used = TRUE;
+            flip_tune();
         }
     } else {
         if(mod_was && !mod_used) view_ms = VIEW_TAP_MS;
@@ -1361,22 +1411,29 @@ function draw_gun() {
     if(slots[slot]) {
         if(!value[RECOIL_ON]) {
             print(3, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_NO_RECOIL));
-        } else if(pull || side) {
-            print(3, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_PULL));
-            draw_number(pull, 59, 50, OLED_WHITE);
-            print(70, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_SIDE));
-            draw_number(side, 126, 50, OLED_WHITE);
         } else {
-            print(3, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_NO_PULL));
+            draw_mode(3, 50, OLED_WHITE);
+            if(pull || side) {
+                print(70, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_PULL));
+                draw_number(pull, 126, 50, OLED_WHITE);
+            } else {
+                print(70, 50, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_NO_PULL));
+            }
         }
     }
+}
+
+function draw_mode(x, y, ink) {
+    if(custom) print(x, y, OLED_FONT_SMALL, ink, addr(TXT_CUSTOM));
+    else print(x, y, OLED_FONT_SMALL, ink, addr(TXT_PRESET));
 }
 
 function draw_tune() {
     cls_oled(OLED_BLACK);
     rect_oled(0, 0, 128, 12, TRUE, OLED_WHITE);
     if(value[RECOIL_ON]) print(3, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_TUNE));
-    else print(3, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_TUNE_OFF));
+    else print(3, 1, OLED_FONT_SMALL, OLED_BLACK, addr(TXT_NO_RECOIL));
+    draw_mode(84, 1, OLED_BLACK);
     show_name(slots[slot], 3, 15, 11, OLED_FONT_MEDIUM, OLED_WHITE);
     if(slots[slot]) {
         print(3, 38, OLED_FONT_SMALL, OLED_WHITE, addr(TXT_PULL));

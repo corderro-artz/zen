@@ -91,10 +91,10 @@ test('every season has guns, a loadout and names that fit', () => {
   }
   assert.equal(next, guns.length); assert.equal(new Set(names).size, names.length); assert.equal(encode(src), src, 'run tools/gun-names.mjs');
 });
-test('presets follow the fire rate rule', () => {
+test('presets cancel the climb that is left when the next shot fires', () => {
   const z = ready(), names = z.get('NAME').map(nameOf);
   z.get('GUN').forEach(([vert, ms, mag, preset], i) => {
-    const rule = ms <= 200 ? 100 : ms <= 450 ? 50 : 0;
+    const rule = Math.round(20 * Math.exp(-6 * Math.max(0, ms - 200) / 1000)) * 5;
     assert.ok(preset === rule || (vert === 100 && preset === 0), `${names[i]} is ${preset}, expected ${rule}`); assert.ok(mag > 0);
   });
 });
@@ -250,13 +250,39 @@ test('a View tap still reaches the game', () => {
 });
 
 // Live tuning
-test('F3 tunes while you shoot, saves per gun, and Enter restores the preset', () => {
+test('F3 tunes while you shoot, saves per gun, and Enter goes back to the preset', () => {
   const z = pick(ready(), 'Striker AR'); const base = fire(z, 1016).y; z.press('F3'); is(z, 'TUNE');
   keys(z, 'UP UP UP UP RIGHT'); assert.equal(z.blocked, false); assert.deepEqual([z.get('pull'), z.get('side')], [120, 1]);
   assert.ok(fire(z, 1016).y > base + 1.5); z.press('F3'); is(z, 'PLAY');
   const again = ready(z); assert.deepEqual([gunName(again), again.get('pull'), again.get('side')], ['Striker AR', 120, 1]);
   pick(z, 'Stampede SMG'); assert.equal(z.get('pull'), 100); pick(z, 'Striker AR'); assert.equal(z.get('pull'), 120);
   keys(z, 'F3 ENTER F3'); assert.equal(z.get('pull'), 100); assert.equal(ready(z).get('pull'), 100);
+});
+const tuned = z => [z.get('custom'), z.get('pull'), z.get('side')].map(Number);
+test('Enter switches between the preset and your own tuning, and keeps both', () => {
+  const z = keys(pick(ready(), 'Striker AR'), 'F3 UP UP LEFT'); assert.deepEqual(tuned(z), [1, 110, -1]);
+  z.press('ENTER'); assert.deepEqual(tuned(z), [0, 100, 0]); z.press('F3');
+  const again = ready(z); assert.deepEqual(tuned(again), [0, 100, 0]);
+  keys(again, 'F3 ENTER F3'); assert.deepEqual(tuned(again), [1, 110, -1]); assert.deepEqual(tuned(ready(again)), [1, 110, -1]);
+  pick(again, 'Hailstorm'); assert.deepEqual(tuned(again), [0, 100, 0]); pick(again, 'Striker AR'); assert.deepEqual(tuned(again), [1, 110, -1]);
+});
+test('an arrow on the preset picks your own tuning back up', () => {
+  const z = keys(pick(ready(), 'Striker AR'), 'F3 UP UP LEFT ENTER UP'); assert.deepEqual(tuned(z), [1, 115, -1]);
+});
+test('Custom starts from the preset, and matching it leaves nothing saved', () => {
+  const z = keys(pick(ready(), 'Striker AR'), 'F3 ENTER'); assert.deepEqual(tuned(z), [1, 100, 0]);
+  keys(z, 'ENTER F3'); assert.ok(Object.entries(z.bvars).every(([k, v]) => k < 16 || (k - 16) % 128 < 8 || !v));
+});
+test('View with left or right switches preset and custom on a controller', () => {
+  const z = keys(pick(ready(), 'Striker AR'), 'F3 UP F3'); combo(z, 'LEFT'); assert.deepEqual(tuned(z), [0, 100, 0]); combo(z, 'RIGHT'); assert.deepEqual(tuned(z), [1, 105, 0]);
+  z.press('F3'); combo(z, 'LEFT'); assert.deepEqual(tuned(z), [0, 100, 0]); assert.equal(z.get('slot'), 0);
+});
+test('tuning from 0.0.0-alpha opens as Custom', () => {
+  const z = pick(ready(), 'Striker AR'), at = z.get('gun_base()'); z.press('F1'); z.press('F1'); const save = (a, b) => ready({ vars: z.vars, bvars: { ...z.bvars, [at]: a, [at + 1]: b } });
+  assert.deepEqual(tuned(save(121, 0)), [1, 120, 0]); assert.deepEqual(tuned(save(0, 104)), [1, 100, 3]); assert.deepEqual(tuned(save(0, 0)), [0, 100, 0]);
+});
+test('the screen shows which one is in use', () => {
+  const z = pick(ready(), 'Striker AR'), a = z.px.slice(50 * 128).join(''); keys(z, 'F3 ENTER F3'); assert.notEqual(z.px.slice(50 * 128).join(''), a);
 });
 test('tuning on a controller keeps A and B for the game but not the D-pad', () => {
   const z = keys(ready(), 'F3'); pad(z, 'B'); is(z, 'TUNE'); z.pad.UP = 100; z.pad.A = 100; z.tick(); assert.equal(z.out.UP || 0, 0); assert.equal(z.out.A, 100);
