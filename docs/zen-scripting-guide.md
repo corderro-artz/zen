@@ -1,0 +1,177 @@
+# Cronus Zen scripting: what works, as of 25 December 2026
+
+For PC, with mouse and keyboard first and an Xbox controller second. Technical facts come from pages dated July to December 2026. Two publisher policies are older (February and March 2026) and are kept because they still apply.
+
+## The short version
+
+- **The Zen only outputs a controller.** With mouse and keyboard, your mouse becomes a right stick. You lose raw mouse aim, and the game's maximum turn speed caps every flick.
+- **On PC, an Xbox controller through the Zen is the better-supported setup.** Cronus lists only consoles for mouse and keyboard, and gives no official PC support.
+- **Recoil control and timed macros work well. Aim assist scripts do the least.** They cannot make aim assist stronger, only keep the game's own assist active.
+- **Online shooters ban for this, and PC is covered.** See [Ban risk](#ban-risk) before choosing a game.
+- **Most older scripts and tutorials are out of date.** The compiler, editor and storage all changed in July 2026.
+
+## Current versions
+
+| Item | Version | Date | Why it matters |
+|---|---|---|---|
+| Firmware | 2.4.2 | 1 Dec 2026 | 2.4.0 or newer is required for full use of the editor |
+| Zen Studio Live | 1.0.13 | 1 Dec 2026 | Runs in Chrome. Replaces the desktop app |
+| Trigonometry functions | Firmware 2.3.2 | 18 Aug 2026 | `sin`, `cos`, `atan2` for stick shapes |
+| BVARs | Firmware 2.3.0 | 2 Jul 2026 | 1,024 extra saved values per slot, enough for weapon tables |
+| Stricter compiler | Live 1.0.10 and 1.0.11 | 28 Oct and 16 Nov 2026 | Some older scripts no longer compile |
+
+Limits: 65,519 bytes per script, 1,020 variables, 64 private saved values, a 128 × 64 screen.
+
+## Your setup options
+
+| Setup | Do scripts work? | Aim feel | Notes |
+|---|---|---|---|
+| Xbox controller → Zen → PC | Yes, all types | Normal controller | Set the output protocol to Xbox One X/S. Turn Steam Input off for that game |
+| Mouse and keyboard → Zen → PC | Yes, all types | Converted to a stick | Keyboard in A2, mouse in A3. They stop working in Windows, so you need a second set or a USB switch |
+| Mouse and keyboard → PC directly | No | Raw mouse | The Zen never sees your input |
+
+Unplug the PROG cable before you start a game.
+
+## Script types: what works for what
+
+| Type | Good for | How well it works | What breaks it |
+|---|---|---|---|
+| Recoil control | Automatic weapons with a repeatable kick | Strong, with one table per weapon | Weapon patches, attachments, sensitivity or zoom changes |
+| Rapid fire | Semi-automatic weapons | Strong and simple | The weapon's own fire-rate cap |
+| Button macros | Fixed sequences such as build, edit or quickscope | Strong, among the most stable | Changed key binds or game settings |
+| Fast multi-input | Two or more buttons in one report | Strong | Games that ignore simultaneous presses |
+| Movement macros | Auto sprint, slide cancel, bunny hop | Good, if timings are tuned | Movement patches, unstable frame rate |
+| Aim assist | Controller aim in games that already have assist | Limited | Any change to the game's assist rules |
+
+## How to build each type
+
+Working examples are in [snippets/patterns.gpc](snippets/patterns.gpc). They compile with 0 errors and 0 warnings in Zen Studio Live 1.0.13. They have not run on a device.
+
+**Recoil control**
+- Add a pull to your own stick input. Never replace it.
+- Use a table of values over time, not one constant, because recoil changes during a burst.
+- Reset the timer when you stop firing. Run only while aiming and firing.
+- You must select the weapon yourself. Automatic weapon recognition works only on PS5.
+
+**Rapid fire**
+- Use a press, wait, release, wait combo. Stop it when the trigger is released.
+- Make hold and release times adjustable. Cronus's own script uses 10 to 500 ms.
+- Going faster than the weapon's cap drops shots.
+
+**Button macros and fast multi-input**
+- For one report, set every button before the first `wait`.
+- For a sequence, hold each step for at least two game frames, about 33 ms at 60 fps, then shorten it. This is my starting point, not a published figure.
+- Use `combo_run` to ignore repeat presses and `combo_restart` to start again.
+
+**Movement macros**
+- Trigger on a clear intent, such as stick forward plus a button press.
+- Give every sequence a cancel, so firing or aiming stops it.
+
+**Aim assist**
+- Games usually apply assist while a stick is moving. Scripts add a small movement to keep it active.
+- Cronus says of its own version that making assist stronger "isn't possible".
+- Too much movement shakes the aim. Start small, and only while aiming.
+- With a mouse, tune the mouse profile first. Deadzone, then sensitivity, then curve.
+
+## Fortnite presets
+
+The launcher lists 54 guns and items in two seasons: 29 in Infinite Season 1 (update 44) and 25 in Treasure Hunters (update 43). In the menu, open Guns, then pick the season, type, gun and slot. Names too long for the screen scroll.
+
+**Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, and Aim → Assist for aim assist.
+
+**Fortnite settings to match**
+
+The script's defaults expect these controller settings. Epic does not publish its factory defaults, so set the numbers yourself.
+
+| Fortnite setting | Value | Same setting on the Zen |
+|---|---|---|
+| Advanced Options | On | |
+| Look speed, horizontal and vertical | 42% | Look sens 42 |
+| ADS look speed, horizontal and vertical | 13% | ADS sens 13 |
+| Every turning boost | 0% | |
+| Look input curve | Linear | |
+| Look dampening time | 0 | |
+| Right stick deadzone | 8% | Deadzone 8 |
+| Aim assist strength | 100% | |
+
+- The numbers come from the [tapin.gg guide](https://tapin.gg/blogs/best-fortnite-controller-settings-2026), checked for update 42.10. If you prefer other speeds, enter the same numbers in the Zen's Recoil page.
+- With mouse and keyboard, leave these alone and change how fast you turn with the mouse sensitivity in Zen Studio.
+- If the camera drifts, raise the deadzone in Fortnite and on the Zen by the same amount.
+
+**How each preset is chosen**
+- Vertical recoil, fire rate and magazine come from [fndb.gg](https://fndb.gg/weapons/), read on 25 December 2026. It says it reads most of them from the game files.
+- Pull is recoil per shot divided by the time between shots, so guns are balanced against each other from data.
+- Fast guns, 200 ms or less per shot, start at 100% of that. Guns between 201 and 450 ms start at 50%, because they settle partly by themselves. Slower guns start off.
+- Guns with zero or no listed recoil start off. You can still tune them by hand.
+- The Knock Tally Shotgun's magazine grows during a match, so the script counts 20 shots instead of 12.
+
+**The overall strength is an estimate**
+- Nobody publishes how fast Fortnite turns at each sensitivity, so the scale cannot be calculated.
+- The default is gentle on purpose: 4% to 21% of the stick for automatic guns. Too little leaves some climb you can correct. Too much drags your aim down.
+- The script never pulls more than 60%, whatever the settings.
+
+**Calibrate once**
+1. Turn on Recoil → Control. In Creative, aim the Striker AR at a wall and empty a magazine without touching your aim.
+2. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
+3. Use live tuning (F3) only for a gun that still feels wrong.
+
+**Aim assist page**
+- Assist moves the right stick in a small circle while you aim, so Fortnite's own aim assist stays active. The circle adds up to no movement and fades out as you move the stick.
+- It cannot see enemies and cannot make Fortnite's assist stronger.
+- Size (3) is how far the stick moves past the deadzone, in percent. Lower it if your crosshair shakes. Speed (5) is circles per second. Both starting values are estimates that nobody has published figures for.
+- Fire only runs it only while you aim and shoot. Hip fire also runs it when you shoot without aiming.
+
+**Limits**
+- The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
+- Sideways recoil has no listed direction, so presets leave it at 0.
+- Bloom is random spread. No script can remove it.
+- In build modes, pressing aim and fire together also triggers the pull.
+
+**Adding a season**: follow the steps above `KIND_NAME` in [vaporsoft-launcher.gpc](../scripts/vaporsoft-launcher.gpc). Gun names are the comments in the `NAME` table; run `node tools/gun-names.mjs` after changing one.
+
+## Rules for reliable scripts
+
+1. **One writer per stick.** Read the raw input, add each feature, then write once. The last write in a cycle wins, and combos write after `main`.
+2. **Never block the loop.** Use combos or `get_rtime()` for timing.
+3. **Redraw the screen only when something changes.** Constant redraws make input sluggish.
+4. **Save only on an action,** such as leaving the menu. Store a version number with the settings.
+5. **Let an open menu own everything.** Block all output while it is open.
+6. **Keep CPU load under 80%** in the Device Monitor.
+7. **Track key state yourself.** `get_keyboard()` reports only whether a key is held, not when it was pressed.
+
+## Tuning loop
+
+1. Copy your in-game sensitivity, zoom sensitivity and deadzone into the script.
+2. Lock your frame rate and use wired devices.
+3. In the firing range, tune one value at a time against a wall: vertical first, then sideways, then timing.
+4. Test the feature alone, then with the others on.
+5. Repeat after every weapon patch.
+
+## Ban risk
+
+| Game | Publisher position | Date |
+|---|---|---|
+| Call of Duty | Zen "not permitted". Detection looks at how inputs behave, on every platform. Account and hardware bans | 2 Feb and 25 Sep 2026 |
+| Battlefield 6 | Zen named as prohibited. Macros and aim assist on mouse and keyboard are also named | 28 Aug 2026 |
+| Apex Legends | Zen named. Permanent bans | 4 Mar 2026 |
+| Fortnite | Zen named as restricted hardware. Bypassing the block may mean a permanent ban | Undated, read by Cronus Wiki 7 Oct 2026 |
+| Rainbow Six Siege | Recoil-macro detection announced for PC first | 7 Aug 2026 |
+
+- Mouse and keyboard with aim assist through the Zen is one of the uses publishers name directly.
+- No setting makes a script safe online, and I won't build features meant to hide one.
+- Single-player games, private practice and games without these rules are the safe places to use it.
+
+## Not confirmed yet
+
+- Whether scripts can read mouse movement after conversion. Open Setup, Input test, and move the mouse. If the ALL column moves, recoil works with your mouse.
+- How Fortnite's LB and RB treat empty slots. If the slot on the Zen drifts, correct it with F2 and a number, or View and LB or RB.
+- Added input delay. Cronus publishes no figure.
+- Any publisher change after October 2026. I searched and found none.
+
+## Sources
+
+- Cronus: [2026 changelog](https://guide.cronuszen.com/changelogs/changelog-26), [GPC script guide](https://guide.cronuszen.com/gpcscripting/gpc-script-guide), [mouse and keyboard](https://guide.cronuszen.com/mouse-and-keyboard/native-vs-emulation), [aim macros](https://guide.cronuszen.com/shooter-studio/shooter-studio-navigation/macro-menu/aim-macros)
+- Publishers: [Call of Duty, Feb](https://www.callofduty.com/blog/2026/02/call-of-duty-black-ops-7-ricochet-anti-cheat-season-02), [Call of Duty, Sep](https://x.com/CallofDuty/status/2103492459447660998), [Battlefield 6](https://www.ea.com/games/battlefield/battlefield-6/news/battlefield-6-anticheat-update-season-4), [Apex Legends](https://www.ea.com/games/apex-legends/apex-legends/news/breach-anti-cheat-update), [Rainbow Six Siege](https://news.ubisoft.com/en-ca/article/4CHPYPn72TtqMJoYJRUU2m/rainbow-six-siege-community-checkpoint-new-anticheat-measures-balancing-updates-more), [Fortnite](https://www.epicgames.com/help/fortnite-battle-royale-c-34254770/player-behavior-c-40491939/why-am-i-receiving-a-restricted-hardware-warning-in-fortnite-a23729985)
+- Independent: Cronus Wiki on [PC setup](https://cronuswiki.com/docs/cronus-zen-pc-setup), [mouse and keyboard](https://cronuswiki.com/docs/cronus-zen-mouse-and-keyboard), [recoil](https://cronuswiki.com/docs/call-of-duty-anti-recoil-scripts-explained) and [detection](https://cronuswiki.com/docs/is-the-cronus-zen-detectable)
+
+I read the Call of Duty February, Battlefield, Apex and Siege posts directly. The Fortnite page blocked me and I saw the September Call of Duty post only in search results, so those two rows rest on Cronus Wiki's quotes. I left out script sellers' performance claims because none showed test evidence.

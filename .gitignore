@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.claude/
+__pycache__/
+# Built by tools/build-preview.mjs
+docs/launcher-preview.html
+# Early layout ideas, kept locally
+docs/menu-layouts.html
