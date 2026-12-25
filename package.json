@@ -1,6 +1,6 @@
 {
   "name": "zen",
-  "version": "0.2.1-alpha",
+  "version": "0.3.0-alpha",
   "description": "Vaporsoft launcher for Cronus Zen, and its site.",
   "private": true,
   "type": "module",
