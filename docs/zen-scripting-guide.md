@@ -77,7 +77,7 @@ Working examples are in [snippets/patterns.gpc](snippets/patterns.gpc). They com
 
 The launcher lists 54 guns and items in two seasons: 29 in Infinite Season 1 (update 44) and 25 in Treasure Hunters (update 43). In the menu, open Guns, then pick the season, type, gun and slot. Names too long for the screen scroll.
 
-**Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, and Aim → Assist for aim assist.
+**Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, Aim → Assist for aim assist, and Fire → Rapid fire for rapid fire.
 
 **Fortnite settings to match**
 
@@ -86,45 +86,78 @@ The script's defaults expect these controller settings. Epic does not publish it
 | Fortnite setting | Value | Same setting on the Zen |
 |---|---|---|
 | Advanced Options | On | |
-| Look speed, horizontal and vertical | 42% | Look sens 42 |
-| ADS look speed, horizontal and vertical | 13% | ADS sens 13 |
+| Look speed, horizontal and vertical | 42% | Game: Look X 42, Look Y 42 |
+| ADS look speed, horizontal and vertical | 13% | Game: ADS X 13, ADS Y 13 |
 | Every turning boost | 0% | |
 | Look input curve | Linear | |
 | Look dampening time | 0 | |
-| Right stick deadzone | 8% | Deadzone 8 |
+| Right stick deadzone | 8% | Game: Deadzone 8 |
 | Aim assist strength | 100% | |
 
-- The numbers come from the [tapin.gg guide](https://tapin.gg/blogs/best-fortnite-controller-settings-2026), checked for update 42.10. If you prefer other speeds, enter the same numbers in the Zen's Recoil page.
+- The numbers come from the [tapin.gg guide](https://tapin.gg/blogs/best-fortnite-controller-settings-2026), checked for update 42.10. If you prefer other speeds, keep them and enter the same numbers on the Zen's Game page.
+- X is horizontal and Y is vertical. The downward pull uses Y, and the side push uses X. Aiming uses the ADS pair, and hip fire uses the Look pair.
 - With mouse and keyboard, leave these alone and change how fast you turn with the mouse sensitivity in Zen Studio.
 - If the camera drifts, raise the deadzone in Fortnite and on the Zen by the same amount.
 
+**Changing slots**
+- A slot is a profile on the Zen. Pick it with 1 to 5, or hold View and tap LB or RB. The game receives none of these buttons.
+- LB and RB alone go straight to the game, and the Zen ignores them. Fortnite can skip empty slots and also uses LB and RB to build, so a script that counts them loses its place.
+- The cost is one extra press when you swap guns. With a keyboard, map LB and RB to two free keys in Zen Studio, because 1 to 5 no longer switch guns in the game.
+
+**How the pull is worked out**
+
+`stick % = recoil per shot × 48 ÷ (vertical sensitivity % × milliseconds per shot) × Strength × Pull`
+
+- Milliseconds per shot counts as 130 at most, so a slow gun is pulled once per shot and then let go.
+- Fortnite turns by stick times sensitivity, so half the sensitivity needs twice the stick. The script does that division with the numbers on the Game page. This holds for the Linear curve only.
+- Example: the Striker AR has 3.51 recoil at 127 ms. It pulls 10.2% at 13% ADS, and 5.1% at 26%.
+- After an empty magazine the pull waits for the gun's reload time, then starts again if you are still firing.
+
 **How each preset is chosen**
-- Vertical recoil, fire rate and magazine come from [fndb.gg](https://fndb.gg/weapons/), read on 25 December 2026. It says it reads most of them from the game files.
+- Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), read on 25 December 2026. It says it reads most of them from the game files.
 - Pull is recoil per shot divided by the time between shots, so guns are balanced against each other from data.
-- Fast guns, 200 ms or less per shot, start at 100% of that. Guns between 201 and 450 ms start at 50%, because they settle partly by themselves. Slower guns start off.
+- The preset cancels the average climb, because that is all a script can cancel. Sideways recoil is listed without a direction and spread is random, so neither has an average to pull against. Side therefore stays at 0.
+- Fast guns, 200 ms or less per shot, get 100%. A slower gun settles partly by itself before the next shot, so it gets only what is left: `100 × e^(-6 × (ms − 200) ÷ 1000)`, to the nearest 5. That is 70% at 256 ms, 25% at 444 ms and 5% at 667 ms.
+- The settling speed is an estimate. fndb.gg does not list it. The 6 comes from one [unverified list of game values](https://pastebin.com/LL2285yd), and the 200 ms is my own choice.
 - Guns with zero or no listed recoil start off. You can still tune them by hand.
 - The Knock Tally Shotgun's magazine grows during a match, so the script counts 20 shots instead of 12.
 
+**Preset or Custom**
+- Every gun has a Preset, worked out as above, and can have a Custom tuning of your own. The screen shows which one is in use.
+- Changing Pull or Side makes the tuning Custom. It starts from the preset, or from your last Custom values.
+- Switch between them with Enter in live tuning, or by holding View and tapping D-pad left or right. Each gun remembers both.
+
 **The overall strength is an estimate**
-- Nobody publishes how fast Fortnite turns at each sensitivity, so the scale cannot be calculated.
+- Nobody publishes how fast Fortnite turns at each sensitivity, so the 48 in the formula is an estimate. Your sensitivity and the gun data set the proportions; Strength corrects the scale once for every gun.
+- Guides disagree on whether the ADS percentage stands alone or multiplies Look speed. The script treats it as standing alone. If you change only Look speed and the ADS pull feels different, adjust Strength.
 - The default is gentle on purpose: 4% to 21% of the stick for automatic guns. Too little leaves some climb you can correct. Too much drags your aim down.
 - The script never pulls more than 60%, whatever the settings.
 
 **Calibrate once**
 1. Turn on Recoil → Control. In Creative, aim the Striker AR at a wall and empty a magazine without touching your aim.
 2. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
-3. Use live tuning (F3) only for a gun that still feels wrong.
+3. Every preset now matches your setup. Make a Custom tuning (F3) only for a gun that still feels wrong.
 
 **Aim assist page**
 - Assist moves the right stick in a small circle while you aim, so Fortnite's own aim assist stays active. The circle adds up to no movement and fades out as you move the stick.
 - It cannot see enemies and cannot make Fortnite's assist stronger.
-- Size (3) is how far the stick moves past the deadzone, in percent. Lower it if your crosshair shakes. Speed (5) is circles per second. Both starting values are estimates that nobody has published figures for.
-- Fire only runs it only while you aim and shoot. Hip fire also runs it when you shoot without aiming.
+- ADS size (3) is how far the stick moves past the deadzone while you aim, in percent. Lower it if your crosshair shakes. Hip size (off) is the same for shooting without aiming, and 0 turns either one off. ADS speed and Hip speed (5) are circles per second. The starting values are estimates that nobody has published figures for.
+- The size is not adjusted for sensitivity, so the same size moves the crosshair further from the hip. That is why the two are separate.
+- Fire only limits the aiming half to when you also shoot. The hip half always needs you to be shooting.
+
+**Rapid fire page**
+- Hold the trigger and the script taps it for you. It cannot beat a gun's own fire rate, so it times the taps to it: one tap lands 15 ms after the listed time for the next shot, and shorter ones in between catch a shot the game missed.
+- It taps pistols, and any rifle, shotgun or DMR slower than 200 ms per shot. Faster rifles, SMGs and shotguns are automatic and are simply held. Special items are held too, because they are drawn, charged or thrown. All guns taps everything.
+- That split is my reading of the fire rates and the published weapon descriptions, not a listed value. The Crown Holder AR is the least certain.
+- Tap ms (40) is how long each press lasts, and roughly the gap after it. Sellers of similar scripts use anything from 10 to 45. Raise it if shots go missing.
+- Recoil control and aim assist read your own trigger, not the taps, so both keep running. Each pull meets its shot, on Preset or Custom.
+- On shotguns that load one shell at a time, holding the trigger while empty fires each shell as soon as it is in.
+- Slots without a gun are left alone. Pick one before you build, or the taps place pieces.
+- Fortnite is reported to have its own Continuous Fire setting under Combat, slower than tapping. I have only one player's post for that.
 
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
-- Sideways recoil has no listed direction, so presets leave it at 0.
-- Bloom is random spread. No script can remove it.
+- Spread and sideways recoil are random. No script can remove them.
 - In build modes, pressing aim and fire together also triggers the pull.
 
 **Adding a season**: follow the steps above `KIND_NAME` in [vaporsoft-launcher.gpc](../scripts/vaporsoft-launcher.gpc). Gun names are the comments in the `NAME` table; run `node tools/gun-names.mjs` after changing one.
@@ -164,7 +197,7 @@ The script's defaults expect these controller settings. Epic does not publish it
 ## Not confirmed yet
 
 - Whether scripts can read mouse movement after conversion. Open Setup, Input test, and move the mouse. If the ALL column moves, recoil works with your mouse.
-- How Fortnite's LB and RB treat empty slots. If the slot on the Zen drifts, correct it with F2 and a number, or View and LB or RB.
+- How fast Fortnite turns at a given sensitivity. A timed full turn at a known stick position would replace the estimate in the pull formula.
 - Added input delay. Cronus publishes no figure.
 - Any publisher change after October 2026. I searched and found none.
 
