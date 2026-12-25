@@ -1,19 +1,26 @@
 (() => {
   const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)];
   const ON = [242, 237, 230], OFF = [7, 8, 11];
-  let zen = GpcSim.create(PROGRAM), last = 0, due = 0, sx = 0, sy = 0, said = '';
+  let zen = GpcSim.create(PROGRAM), last = 0, due = 0, sx = 0, sy = 0, said = '', clock = 0, down = 0, taps = [];
 
   // Emulator: one tick is 10 ms, as on the Zen.
   const ctx = $('scr').getContext('2d'), image = ctx.createImageData(128, 64);
+  // Trigger presses the game would see in the last second.
+  function count() {
+    const on = (zen.out.RT || 0) > 50; clock += 10;
+    if (on && !down) taps.push(clock);
+    down = on; taps = zen.pad.RT ? taps.filter(t => t > clock - 1000) : [];
+  }
   function frame(now) {
     due += Math.min(100, now - (last || now)); last = now;
-    while (due >= 10) { zen.tick(); due -= 10; sx += ((zen.out.RX || 0) - sx) * .12; sy += ((zen.out.RY || 0) - sy) * .12; }
+    while (due >= 10) { zen.tick(); due -= 10; count(); sx += ((zen.out.RX || 0) - sx) * .12; sy += ((zen.out.RY || 0) - sy) * .12; }
     for (let i = 0; i < 8192; i++) image.data.set(zen.px[i] ? ON : OFF, i * 4), image.data[i * 4 + 3] = 255;
     ctx.putImageData(image, 0, 0);
     $('led').style.background = `rgb(${zen.light})`;
     const x = Math.round(sx), y = Math.round(sy);
     const say = x || y ? `Right stick ${y >= 0 ? 'down' : 'up'} ${Math.abs(y)}%${x ? `, ${x > 0 ? 'right' : 'left'} ${Math.abs(x)}%` : ''}` : zen.pad.LT && zen.pad.RT && !zen.get('RECOIL_ON') ? 'No pull. Turn on Recoil in the menu.' : 'Right stick is centred';
-    if (say !== said) { $('out').textContent = said = say; $('dot').setAttribute('transform', `translate(${x * .21} ${y * .21})`); }
+    const all = taps.length > 1 ? `${say}. Trigger: ${taps.length} taps a second` : say;
+    if (all !== said) { $('out').textContent = said = all; $('dot').setAttribute('transform', `translate(${x * .21} ${y * .21})`); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -66,6 +73,10 @@
       key: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'BACKSPACE', 'DOWN', 'ENTER', 'ENTER', 'F1', '+fire', '-fire'],
       pad: ['LT MENU', 'DOWN', 'DOWN', 'DOWN', 'A', 'A', 'B', 'DOWN', 'A', 'A', 'LT MENU', '+fire', '-fire'], text: 'Recoil on, Aim assist on, saved. Watch the stick.',
     },
+    rapid: {
+      on: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1', '3', 'F2', 'F2', 'F2', 'F2'],
+      key: ['F1', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1', '+fire', '-fire'], pad: ['LT MENU', 'DOWN', 'DOWN', 'A', 'A', 'LT MENU', '+fire', '-fire'], text: 'Rapid fire on, then one long pull with a pistol.',
+    },
     tune: {
       on: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1'],
       key: ['F3', '+fire', 'UP', 'UP', 'UP', 'LEFT', '-fire', 'F3'], pad: ['LT MENU', 'UP', 'UP', 'A', 'A', '+fire', 'UP', 'UP', 'UP', 'LEFT', '-fire', 'LT MENU'], text: 'Pull goes up while firing, then it saves.',
@@ -84,7 +95,7 @@
     await wait(1300);
     for (const step of DEMOS[name][input]) {
       if (run !== me) return;
-      if (step === '+fire' || step === '-fire') { set($('fire'), step === '+fire'); await wait(name === 'on' ? 1500 : 700); continue; }
+      if (step === '+fire' || step === '-fire') { set($('fire'), step === '+fire'); await wait(name === 'tune' ? 700 : name === 'on' ? 1500 : 2500); continue; }
       const b = buttons.find(x => x.id !== 'fire' && x.dataset[input] === step);
       set(b, true); await wait(180); if (run !== me) return; set(b, false); await wait(620);
     }

@@ -77,7 +77,7 @@ Working examples are in [snippets/patterns.gpc](snippets/patterns.gpc). They com
 
 The launcher lists 54 guns and items in two seasons: 29 in Infinite Season 1 (update 44) and 25 in Treasure Hunters (update 43). In the menu, open Guns, then pick the season, type, gun and slot. Names too long for the screen scroll.
 
-**Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, and Aim → Assist for aim assist.
+**Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, Aim → Assist for aim assist, and Fire → Rapid fire for rapid fire.
 
 **Fortnite settings to match**
 
@@ -144,6 +144,16 @@ The script's defaults expect these controller settings. Epic does not publish it
 - ADS size (3) is how far the stick moves past the deadzone while you aim, in percent. Lower it if your crosshair shakes. Hip size (off) is the same for shooting without aiming, and 0 turns either one off. ADS speed and Hip speed (5) are circles per second. The starting values are estimates that nobody has published figures for.
 - The size is not adjusted for sensitivity, so the same size moves the crosshair further from the hip. That is why the two are separate.
 - Fire only limits the aiming half to when you also shoot. The hip half always needs you to be shooting.
+
+**Rapid fire page**
+- Hold the trigger and the script taps it for you. It cannot beat a gun's own fire rate, so it times the taps to it: one tap lands 15 ms after the listed time for the next shot, and shorter ones in between catch a shot the game missed.
+- It taps pistols, and any rifle, shotgun or DMR slower than 200 ms per shot. Faster rifles, SMGs and shotguns are automatic and are simply held. Special items are held too, because they are drawn, charged or thrown. All guns taps everything.
+- That split is my reading of the fire rates and the published weapon descriptions, not a listed value. The Crown Holder AR is the least certain.
+- Tap ms (40) is how long each press lasts, and roughly the gap after it. Sellers of similar scripts use anything from 10 to 45. Raise it if shots go missing.
+- Recoil control and aim assist read your own trigger, not the taps, so both keep running. Each pull meets its shot, on Preset or Custom.
+- On shotguns that load one shell at a time, holding the trigger while empty fires each shell as soon as it is in.
+- Slots without a gun are left alone. Pick one before you build, or the taps place pieces.
+- Fortnite is reported to have its own Continuous Fire setting under Combat, slower than tapping. I have only one player's post for that.
 
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.

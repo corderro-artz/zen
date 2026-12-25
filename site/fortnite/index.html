@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fortnite Zen script | Vaporsoft</title>
-<meta name="claude:search" content="Fortnite page of the Vaporsoft Zen site, for the Zen launcher, a Cronus Zen script that steadies recoil in Fortnite. It has a working emulator of the Zen screen and menu, steps to install the script, settings for controller and for keyboard and mouse, how to turn on recoil control and aim assist, how to tune a gun, gun presets by season, and the full script to copy or download. Nine snapping sections in black, off-white and carmine.">
+<meta name="claude:search" content="Fortnite page of the Vaporsoft Zen site, for the Zen launcher, a Cronus Zen script that steadies recoil in Fortnite. It has a working emulator of the Zen screen and menu, steps to install the script, settings for controller and for keyboard and mouse, how to turn on recoil control, aim assist and rapid fire, how to tune a gun, gun presets by season, and the full script to copy or download. Nine snapping sections in black, off-white and carmine.">
 <meta name="description" content="A Cronus Zen script that steadies recoil and keeps aim assist active in Fortnite. Try the real menu in your browser, then download the script.">
 <link rel="canonical" href="https://www.vaporsoft.dev/zen/fortnite/">
 <meta property="og:title" content="Fortnite Zen script">
@@ -29,7 +29,7 @@
 <section class="sec" id="start" data-name="Try it"><div class="in split">
   <div class="stack">
     <nav class="bc" aria-label="Breadcrumb"><a href="https://www.vaporsoft.dev/">Vaporsoft</a><span class="sp2" aria-hidden="true">/</span><a href="../">Zen scripts</a><span class="sp2" aria-hidden="true">/</span><span aria-current="page">Fortnite</span></nav>
-    <div class="sh"><b class="jp" aria-hidden="true">仮想</b><span class="lab">Cronus Zen script for Fortnite</span><h1>Vaporsoft Launcher</h1><p>It steadies recoil and keeps aim assist active. Everything starts off, so you choose what to turn on.</p></div>
+    <div class="sh"><b class="jp" aria-hidden="true">仮想</b><span class="lab">Cronus Zen script for Fortnite</span><h1>Vaporsoft Launcher</h1><p>It steadies recoil, keeps aim assist active and adds rapid fire. Everything starts off, so you choose what to turn on.</p></div>
     <div class="row"><a class="btn p" href="{{STUDIO}}" target="_blank" rel="noopener">{{i:external}}Open in Zen Studio</a><a class="btn" href="{{HREF}}" download>{{i:download}}Download</a><a class="btn" href="#install">How to install</a></div>
     <dl class="spec"><div><dt>Version</dt><dd>{{VERSION}}</dd></div><div><dt>Size</dt><dd>{{SIZE}}</dd></div><div><dt>Tested</dt><dd>Emulator only</dd></div></dl>
     <div class="co"><span>{{i:info}}</span><span><b>Disclaimer</b>Epic lists the Cronus Zen as <a class="lnk" href="https://www.epicgames.com/help/fortnite-battle-royale-c-34254770/player-behavior-c-40491939/why-am-i-receiving-a-restricted-hardware-warning-in-fortnite-a23729985" target="_blank" rel="noopener">restricted hardware</a> in Fortnite, so using one can lead to a warning or a ban. Use it at your own discretion.</span></div>
@@ -65,8 +65,8 @@
     <div class="box fc"><span class="lab"><b>03</b> Fire</span><h4>Aim and shoot</h4><p>It pulls down by the amount worked out from that gun’s data, or by your own tuning. Your aim is added on top.</p></div>
   </div>
   <div class="cards two-up">
-    <div class="co tip2"><span>{{i:check}}</span><span><b>Works in the emulator</b>Recoil control, aim assist, 54 guns and items, five slots per season, live tuning and saved settings.</span></div>
-    <div class="co"><span>{{i:info}}</span><span><b>Not built yet</b>Fire, Macros and Move only say “Coming soon”. There is no rapid fire.</span></div>
+    <div class="co tip2"><span>{{i:check}}</span><span><b>Works in the emulator</b>Recoil control, aim assist, rapid fire, 54 guns and items, five slots per season, live tuning and saved settings.</span></div>
+    <div class="co"><span>{{i:info}}</span><span><b>Not built yet</b>Macros and Move only say “Coming soon”.</span></div>
   </div>
 </div></section>
 
@@ -119,17 +119,20 @@
 
 <section class="sec alt" id="on" data-name="Turn it on"><div class="in">
   <div class="sh"><b class="jp" aria-hidden="true">次</b><span class="lab">Turn it on</span><h2>Choose what you want</h2><p>Everything that changes your aim starts off. You only do this once.</p></div>
-  <div class="row bar"><div class="tabs" role="tablist" aria-label="Turn on with" data-input><button type="button" role="tab" aria-selected="true" data-to="key">{{i:keyboard}}Keyboard</button><button type="button" role="tab" aria-selected="false" data-to="pad">{{i:gamepad}}Controller</button></div><button class="btn sm" type="button" data-demo="on">{{i:play}}Watch it turn on</button></div>
-  <div class="cards two-up steps">
+  <div class="row bar"><div class="tabs" role="tablist" aria-label="Turn on with" data-input><button type="button" role="tab" aria-selected="true" data-to="key">{{i:keyboard}}Keyboard</button><button type="button" role="tab" aria-selected="false" data-to="pad">{{i:gamepad}}Controller</button></div><span class="row"><button class="btn sm" type="button" data-demo="on">{{i:play}}Watch it turn on</button><button class="btn sm" type="button" data-demo="rapid">{{i:play}}Watch rapid fire</button></span></div>
+  <div class="cards steps">
     <div class="box fc"><span class="lab"><b>01</b> Recoil</span><h4>Hold the gun steady</h4>
       <ol data-show="key"><li>Press {{k:F1}}, go down to Recoil and press {{k:Enter}}.</li><li>Press {{k:Enter}} on Control to turn it on.</li><li>Press {{k:F1}} to save.</li></ol>
       <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, go down to Recoil and press {{k:A}}.</li><li>Press {{k:A}} on Control to turn it on.</li><li>Press {{k:LT}} + {{k:Menu}} to save.</li></ol></div>
     <div class="box fc"><span class="lab"><b>02</b> Aim assist</span><h4>Keep Fortnite’s aim assist active</h4>
       <ol data-show="key"><li>Press {{k:F1}}, go down to Aim and press {{k:Enter}}.</li><li>Press {{k:Enter}} on Assist to turn it on.</li><li>Press {{k:F1}} to save.</li></ol>
       <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, go down to Aim and press {{k:A}}.</li><li>Press {{k:A}} on Assist to turn it on.</li><li>Press {{k:LT}} + {{k:Menu}} to save.</li></ol></div>
+    <div class="box fc"><span class="lab"><b>03</b> Rapid fire</span><h4>Hold the trigger, keep shooting</h4>
+      <ol data-show="key"><li>Press {{k:F1}}, go down to Fire and press {{k:Enter}}.</li><li>Press {{k:Enter}} on Rapid fire to turn it on.</li><li>Press {{k:F1}} to save.</li></ol>
+      <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, go down to Fire and press {{k:A}}.</li><li>Press {{k:A}} on Rapid fire to turn it on.</li><li>Press {{k:LT}} + {{k:Menu}} to save.</li></ol></div>
   </div>
-  <table class="dtb dn fix"><thead><tr><th>Aim setting</th><th class="r">Starts at</th><th>What it does</th></tr></thead><tbody><tr><td>ADS size</td><td class="m r">3</td><td>How far the stick circles while you aim. Lower it if your crosshair shakes.</td></tr><tr><td>Hip size</td><td class="m r">Off</td><td>The same when you shoot without aiming. Raise it above 0 to turn it on.</td></tr><tr><td>ADS speed, Hip speed</td><td class="m r">5</td><td>Circles each second, set apart for each.</td></tr><tr><td>Fire only</td><td class="m r">Off</td><td>While aiming, runs only when you also shoot.</td></tr></tbody></table>
-  <p class="hint after">Assist moves the right stick in a tiny circle while you aim. It can’t see enemies or make Fortnite’s aim assist stronger, and it fades out as you move the stick.</p>
+  <table class="dtb dn fix"><thead><tr><th>Setting</th><th class="r">Starts at</th><th>What it does</th></tr></thead><tbody><tr><td>ADS size, Hip size</td><td class="m r">3, Off</td><td>How far the stick circles while you aim, and when you shoot without aiming. Lower it if your crosshair shakes; 0 is off.</td></tr><tr><td>ADS speed, Hip speed</td><td class="m r">5</td><td>Circles each second, set apart for each.</td></tr><tr><td>Fire only</td><td class="m r">Off</td><td>While aiming, runs only when you also shoot.</td></tr><tr><td>Tap ms</td><td class="m r">40</td><td>How long rapid fire presses, and lets go. Raise it if shots go missing.</td></tr><tr><td>All guns</td><td class="m r">Off</td><td>Automatic guns and special items are normally just held. This taps them too.</td></tr></tbody></table>
+  <p class="hint after">Assist can’t see enemies or make Fortnite’s aim assist stronger. Rapid fire can’t beat a gun’s own fire rate. Both work with recoil control, on Preset or Custom.</p>
 </div></section>
 
 <section class="sec" id="tuning" data-name="Tuning"><div class="in">
