@@ -4,6 +4,10 @@
 
 Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested on a Cronus Zen. Your settings and gun tuning carry over from 0.0.0-alpha.
 
+**Added**
+
+- **Rapid fire**, on the Fire page and off by default. Hold the trigger and it taps single-shot guns in time with their fire rate. Recoil control and aim assist keep running through it.
+
 **Changed**
 
 - **Slots no longer follow LB and RB.** Hold View and tap LB or RB, or press 1 to 5. The game receives none of it, so changing the slot never switches guns. The number keys no longer tap LB and RB either, so map those to two other keys if you play with a keyboard.

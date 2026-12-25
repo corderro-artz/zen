@@ -220,7 +220,7 @@ test('tuning is saved shortly after the last change, without closing the screen'
 });
 test('settings from version 0.0.0-alpha carry over', () => {
   const old = [1, 0, 0, 0, 0, 0, 1, 120, 20, 50, 10, 1, 1, 7, 6, 1, 1, 0, 0, 0, 0, 30, 0, 0, 0], vars = { 1: 22102, 2: 4 }; old.forEach((v, i) => { vars[3 + i] = v; });
-  const z = fresh({ vars }), want = { SEASON_ID: 1, RECOIL_ON: 1, RECOIL_STRENGTH: 120, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0 };
+  const z = fresh({ vars }), want = { SEASON_ID: 1, RECOIL_ON: 1, RECOIL_STRENGTH: 120, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0, FIRE_RAPID: 0, FIRE_TAP: 40, FIRE_ALL: 0 };
   for (const k in want) assert.equal(setting(z, k), want[k], k);
   vars[3 + 16] = 0; assert.equal(setting(fresh({ vars }), 'ASSIST_HIP'), 0);
   keys(z, 'F1 ENTER BACKSPACE F1'); for (const k in want) assert.equal(setting(fresh(z), k), want[k], `${k} after saving`);
@@ -316,7 +316,7 @@ test('every gun and page draws inside the display', () => {
 // Everything off until you ask for it
 test('a fresh install changes nothing about your aim', () => {
   const z = fresh();
-  for (const n of ['RECOIL_ON', 'RECOIL_HIP', 'ASSIST_ON', 'ASSIST_FIRE', 'ASSIST_HIP']) assert.equal(setting(z, n), 0, n);
+  for (const n of ['FIRE_RAPID', 'FIRE_ALL', 'RECOIL_ON', 'RECOIL_HIP', 'ASSIST_ON', 'ASSIST_FIRE', 'ASSIST_HIP']) assert.equal(setting(z, n), 0, n);
   Object.assign(z.pad, { LT: 100, RT: 100, RX: 20, RY: -35 });
   for (let i = 0; i < 300; i++) { z.tick(); assert.deepEqual([z.out.RX, z.out.RY], [20, -35]); }
 });
@@ -368,6 +368,66 @@ test('assist does not change how far recoil control pulls', () => {
 });
 test('a tuned side push stays out of the assist when you are not firing', () => {
   const z = pick(ready(), 'Striker AR'); z.get('value[ASSIST_ON] = 1'); z.get('side = 30'); near(mean(watch(z, 1000, { LT: 100 }), 0), 0, 0.3);
+});
+
+// Rapid fire
+const rapid = (name, more) => { const z = pick(ready(), name); z.get('value[FIRE_RAPID] = 1'); for (const k in more) z.get(`value[${k}] = ${more[k]}`); z.get('prepare_gun()'); return z; };
+// Holds the trigger and lists when each press starts and how long it lasts.
+const presses = (z, ms, more = { LT: 100 }) => {
+  Object.assign(z.pad, { RT: 100, ...more }); const out = []; let was = 0;
+  for (let t = 0; t < ms; t += 10) { z.tick(); const on = z.out.RT > 50; if (on && !was) out.push([t, 0]); if (on) out.at(-1)[1] += 10; was = on; }
+  Object.assign(z.pad, { LT: 0, RT: 0 }); return out;
+};
+// A game that fires once per new press, no faster than the gun allows, and only sees the trigger 60 times a second.
+const shotsFired = (z, every, ms) => {
+  Object.assign(z.pad, { LT: 100, RT: 100 }); let n = 0, ready = 0, was = 0, next = 0;
+  for (let t = 0; t < ms; t += 10) { z.tick(); if (t < next) continue; next += 1000 / 60; const on = z.out.RT > 50; if (on && !was && t >= ready) { n++; ready = t + every; } was = on; }
+  Object.assign(z.pad, { LT: 0, RT: 0 }); return n;
+};
+test('rapid fire starts off and saves with its two settings', () => {
+  assert.equal(presses(pick(ready(), 'Lancehead Pistol'), 1000).length, 1);
+  const z = keys(fresh(), 'F1 DOWN DOWN DOWN DOWN DOWN ENTER'); assert.equal(z.get('CAT_NAME[cat]'), 'Fire'); assert.equal(z.get('page_rows()'), 3);
+  assert.deepEqual(['FIRE_RAPID', 'FIRE_TAP', 'FIRE_ALL'].map(n => setting(z, n)), [0, 40, 0]);
+  keys(z, 'ENTER DOWN RIGHT DOWN ENTER F1'); assert.deepEqual(['FIRE_RAPID', 'FIRE_TAP', 'FIRE_ALL'].map(n => setting(fresh(z), n)), [1, 45, 1]);
+});
+test('holding the trigger fires single-shot guns at close to their listed rate', () => {
+  for (const [name, every] of [['Lancehead Pistol', 130], ['Infinite Lancehead Pistol', 256], ['Last Gasp Pistol', 444], ['Wall Warden DMR', 500], ['Shatterpoint Shotgun', 1042]]) {
+    const n = shotsFired(rapid(name), every, 8000), best = 8000 / every; assert.ok(n >= best * 0.8 && n <= best + 1, `${name}: ${n} of ${best.toFixed(1)}`);
+  }
+});
+test('every tap and every gap is long enough for the game to see', () => {
+  for (const name of ['Lancehead Pistol', 'Wall Warden DMR', 'Shatterpoint Shotgun']) for (const tap of [30, 40, 60]) {
+    const p = presses(rapid(name, { FIRE_TAP: tap }), 3000).slice(0, -1); assert.ok(p.length > 5);
+    p.forEach(([t, on], i) => { assert.ok(on >= tap - 10, `${name} ${tap}: ${on}`); if (i) assert.ok(t - p[i - 1][0] - p[i - 1][1] >= tap - 20, `${name} ${tap} gap ${t - p[i - 1][0] - p[i - 1][1]}`); });
+  }
+});
+test('automatic guns and special items stay held, unless All guns is on', () => {
+  for (const name of ['Striker AR', 'Stampede SMG', 'Knock Tally Shotgun', "Gambit's Deck"]) {
+    assert.deepEqual(presses(rapid(name), 1000), [[0, 1000]], name); assert.ok(presses(rapid(name, { FIRE_ALL: 1 }), 1000).length > 5, name);
+  }
+});
+test('a slot with no gun, an untouched trigger and the menu are left alone', () => {
+  const z = rapid('Lancehead Pistol'); for (let i = 0; i < 50; i++) { z.tick(); assert.equal(z.out.RT || 0, 0); }
+  z.pad.RT = 100; z.press('F1'); for (let i = 0; i < 50; i++) { z.tick(); assert.equal(z.out.RT || 0, 0); } z.pad.RT = 0; z.press('F1');
+  z.press('4'); assert.equal(z.get('slots[slot]'), 0); assert.deepEqual(presses(z, 500), [[0, 500]]);
+});
+test('letting go stops at once, and the next pull fires at once', () => {
+  const z = rapid('Shatterpoint Shotgun'); presses(z, 330); z.tick(); assert.equal(z.out.RT || 0, 0); z.tick(5); z.pad.RT = 100; z.tick(); assert.equal(z.out.RT, 100);
+});
+test('recoil control pulls the same for each shot through rapid fire, on Preset and Custom', () => {
+  const pull = (on, custom) => { const z = pick(ready(), 'Lancehead Pistol'); z.get(`value[FIRE_RAPID] = ${on}`); if (custom) keys(z, 'F3 UP UP UP UP LEFT F3'); z.get('prepare_gun()'); return fire(z, 1450); };
+  const [a, b, c] = [pull(0), pull(1), pull(1, true)]; assert.ok(a.y > 10); near(b.y * 145 / (a.y * 130), 1, 0.03); // the shots are 145 ms apart instead of 130
+  assert.ok(c.y > b.y + 1); assert.ok(c.x < 0);
+});
+test('the pull lands with the shots of a slow gun', () => {
+  const z = rapid('Last Gasp Pistol'); Object.assign(z.pad, { LT: 100, RT: 100 });
+  let shots = 0;
+  for (let t = 0; t < 1800; t += 10) { const was = z.out.RT; z.tick(); if (z.get('shot_ms') < 10) { shots++; assert.ok(!was && z.out.RT === 100 && z.out.RY > 8, `shot at ${t}`); } }
+  assert.equal(shots, 4);
+});
+test('aim assist keeps circling between taps', () => {
+  const z = rapid('Wall Warden DMR', { ASSIST_ON: 1, ASSIST_FIRE: 1, RECOIL_ON: 0 }), out = watch(z, 1000, { LT: 100, RT: 100 }); assert.ok(out.every(p => Math.hypot(...p) > 1));
+  const hip = rapid('Wall Warden DMR', { ASSIST_ON: 1, ASSIST_HIP: 6, RECOIL_ON: 0 }); assert.ok(watch(hip, 1000, { RT: 100 }).every(p => Math.hypot(...p) > 3));
 });
 
 // Long names

@@ -11,6 +11,7 @@ Cronus Zen scripts by [Vaporsoft](https://www.vaporsoft.dev/), with a site to tr
 - The pull is worked out from the gun data and the Fortnite sensitivity you enter
 - Slots change with their own buttons, so the Zen never switches guns in the game
 - Aim assist that keeps the game's own aim assist active. It cannot see enemies or make that assist stronger. Aiming and hip fire have separate strengths.
+- Rapid fire that taps single-shot guns at their own fire rate while you hold the trigger, with recoil control and aim assist still running
 - Everything that changes your aim starts off
 
 Get it from the [Fortnite page](https://www.vaporsoft.dev/zen/fortnite/), which can open it straight in Zen Studio Live.
