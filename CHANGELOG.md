@@ -2,7 +2,7 @@
 
 ## 0.3.0-alpha
 
-Follows the first tests on a real Cronus Zen. This version is tested in the simulator and compiled in Zen Studio Live 1.0.13. Settings, slots and tuning carry over, except Strength, which starts at 100 again because its scale changed.
+Follows more testing on a real Cronus Zen. This version is tested in the simulator and compiled in Zen Studio Live 1.0.13. Settings, slots and tuning carry over, except Strength, which starts at 100 again because its scale changed.
 
 **Added**
 
@@ -10,13 +10,21 @@ Follows the first tests on a real Cronus Zen. This version is tested in the simu
 
 **Fixed**
 
-- **Recoil control pulled far too hard on every gun.** At Strength 100 it now pulls about a tenth of what 0.2.0-alpha did while aiming, set from a test on a Zen. Hip fire is reduced to match, but is not tested yet.
+- **Recoil control pulled far too hard on every gun.** Halving it in 0.2.1-alpha was not enough. At Strength 100 it now pulls about a fifth of what 0.2.1-alpha did, set from a test on a Zen. Hip fire is reduced to match, but is not tested yet.
 - **Guns sank late in the magazine.** Automatic guns stop climbing there, but the script kept pulling. The pull now fades out.
 - **Small pulls were rounded off.** The pull is now worked out in steps of 0.01%, so every step of Strength counts.
 
 **Changed**
 
 - Side pushes are a tenth of what they were, to stay in proportion with the pull. Custom tunings shrink with it.
+
+## 0.2.1-alpha
+
+Follows the first test on a real Cronus Zen. This version is tested in the simulator and compiled in Zen Studio Live 1.0.13. Settings, slots and tuning carry over.
+
+**Fixed**
+
+- **Recoil control pulled too hard on every gun while aiming.** The listed recoil does not include the game's reduction while you aim, so the aimed pull is now half of what it was. Half is an estimate. Custom tunings are halved too. If you lowered Strength to make up for it, set it back to 100.
 
 ## 0.2.0-alpha
 

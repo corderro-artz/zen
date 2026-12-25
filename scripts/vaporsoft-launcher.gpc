@@ -22,7 +22,7 @@ define SLOT_COUNT = 5;
 
 define SAVE_MAGIC = 22102;
 define SAVE_VERSION = 8; // raise when the ITEM table changes
-define LAST_VERSION = 7; // 0.2.0-alpha, which had no Fade at
+define LAST_VERSION = 7; // 0.2.0-alpha and 0.2.1-alpha, which had no Fade at
 define SEASON_VERSION = 6; // 0.1.0-alpha, which had the season first
 define OLD_VERSION = 4;  // 0.0.0-alpha, read through OLD_PLACE
 define OLD_ASSIST_HIP = 16;
