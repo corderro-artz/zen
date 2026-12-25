@@ -1,4 +1,4 @@
-// [FN] Vaporsoft Launcher for Cronus Zen, with recoil control, rapid fire and aim assist for Fortnite. Version 0.2.0-alpha
+// [FN] Vaporsoft Launcher for Cronus Zen, with recoil control, rapid fire and aim assist for Fortnite. Version 0.2.1-alpha
 // Copyright Vaporsoft 2026. Target: firmware 2.4.2, Zen Studio Live 1.0.13, Xbox output protocol on PC.
 //
 //                        Keyboard          Xbox controller
@@ -55,7 +55,8 @@ define VIEW_TAP_MS = 60;
 define IDLE_MS = 9000;    // longer than any gun takes to reload
 define KICK_MS = 130;     // a slow gun's pull is spread over this long
 define TAP_SPARE_MS = 15; // one frame at 60 a second, so a tap never lands before the gun is ready
-define PULL_SCALE = 48;   // recoil to stick movement at 1% sensitivity. Estimated, see the guide.
+define HIP_SCALE = 48;    // recoil to stick movement at 1% sensitivity. Estimated, see the guide.
+define ADS_SCALE = 24;    // half, because the game cuts the kick while you aim. Also estimated.
 define SIDE_SENS = 13;    // a side push of 1 is 1% of the stick at this sensitivity
 define LEVEL_MAX = 600;   // never pull more than 60%, whatever the settings
 define PULL_MAX = 200;
@@ -1402,8 +1403,8 @@ function prepare_gun() {
         plan_taps();
         window = min(shot_every, KICK_MS);
         reload = GUN[gun_row][RELOAD];
-        ads_level = pull_level(value[GAME_ADS_Y]);
-        hip_level = pull_level(value[GAME_LOOK_Y]);
+        ads_level = pull_level(value[GAME_ADS_Y], ADS_SCALE);
+        hip_level = pull_level(value[GAME_LOOK_Y], HIP_SCALE);
         ads_push = push_level(value[GAME_ADS_X]);
         hip_push = push_level(value[GAME_LOOK_X]);
     }
@@ -1423,8 +1424,8 @@ function plan_taps() {
 }
 
 // Stick movement in tenths of a percent. Half the sensitivity needs twice the stick.
-function pull_level(sens) {
-    n = GUN[gun_row][VERT] * PULL_SCALE;
+function pull_level(sens, scale) {
+    n = GUN[gun_row][VERT] * scale;
     n = n / sens;
     n = n * value[RECOIL_STRENGTH];
     n = n / 100;

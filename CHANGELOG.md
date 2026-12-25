@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1-alpha
+
+Follows the first test on a real Cronus Zen. This version is tested in the simulator and compiled in Zen Studio Live 1.0.13. Settings, slots and tuning carry over.
+
+**Fixed**
+
+- **Recoil control pulled too hard on every gun while aiming.** The listed recoil does not include the game's reduction while you aim, so the aimed pull is now half of what it was. Half is an estimate. Custom tunings are halved too. If you lowered Strength to make up for it, set it back to 100.
+
 ## 0.2.0-alpha
 
 Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested on a Cronus Zen. Your settings, slots and gun tuning carry over. If you used both seasons, you keep the slots of the one you had selected.

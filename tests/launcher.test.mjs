@@ -30,8 +30,8 @@ function fire(z, ms, stick = {}) {
   Object.assign(z.pad, { LT: 0, RT: 0, RX: 0, RY: 0 }); z.run(600);
   return { x: x / n, y: y / n };
 }
-// Expected pull past the deadzone, at the default settings.
-const pullOf = (vert, ms, sens = 13) => vert * 48 / sens / ms;
+// Expected pull past the deadzone while aiming, at the default settings.
+const pullOf = (vert, ms, sens = 13) => vert * 24 / sens / ms;
 const near = (a, b, d) => assert.ok(Math.abs(a - b) <= d, `${a} is not within ${d} of ${b}`);
 
 test('boot plays and never blocks play', () => {
@@ -108,7 +108,7 @@ test('default pulls are gentle, and ordered by how hard each gun kicks', () => {
   const z = ready(), at = n => fire(pick(z, n), 1016).y - 8;
   const [shield, hail, striker, stampede, veiled] = ['Shield Breaker AR', 'Hailstorm', 'Striker AR', 'Stampede SMG', 'Veiled Precision SMG'].map(at);
   assert.ok(shield > hail && hail > striker && striker > stampede && stampede > veiled, `${[shield, hail, striker, stampede, veiled]}`);
-  assert.ok(shield < 25 && veiled > 5);
+  assert.ok(shield < 12.5 && veiled > 2.5);
 });
 test('a very low sensitivity cannot pull past the limit', () => {
   const z = pick(ready(), 'Shield Breaker AR'); z.get('value[GAME_ADS_Y] = 1'); z.get('value[RECOIL_STRENGTH] = 250'); z.get('prepare_gun()'); assert.ok(fire(z, 500).y <= 68);
@@ -151,7 +151,7 @@ test('no pull unless aiming and firing, or when switched off', () => {
 });
 test('hip fire uses look speed when it is on', () => {
   const z = pick(ready(), 'Striker AR'); keys(z, 'F1 DOWN DOWN DOWN ENTER UP ENTER F1'); assert.equal(setting(z, 'RECOIL_HIP'), 1);
-  near(fire(z, 1016, { LT: 0 }).y, pullOf(351, 127, 42) + 8, 1);
+  near(fire(z, 1016, { LT: 0 }).y, 2 * pullOf(351, 127, 42) + 8, 1);
 });
 test('the Infinite Striker keeps pulling through its bigger magazine', () => {
   const z = pick(ready(), 'Infinite Striker AR'); Object.assign(z.pad, { LT: 100, RT: 100 }); z.run(30 * 127); assert.ok(z.out.RY > 0);
@@ -161,8 +161,8 @@ test('pull stops when the magazine would be empty', () => {
 });
 test('your own aim is added to, never replaced', () => {
   const z = pick(ready(), 'Striker AR');
-  near(fire(z, 1016, { RY: -60 }).y, -50, 1.5); near(fire(z, 1016, { RY: 40 }).y, 50, 1.5);
-  const s = fire(z, 1016, { RX: 50 }); near(s.x, 50, 2); assert.ok(s.y > 9);
+  near(fire(z, 1016, { RY: -60 }).y, -55, 1.5); near(fire(z, 1016, { RY: 40 }).y, 45, 1.5);
+  const s = fire(z, 1016, { RX: 50 }); near(s.x, 50, 2); assert.ok(s.y > 4.5);
   assert.ok(fire(z, 1016, { RY: 100 }).y <= 100);
 });
 
@@ -176,6 +176,12 @@ test('the Game page takes each in-game sensitivity and the deadzone', () => {
 test('the pull moves the camera the same amount at any vertical sensitivity', () => {
   const at = sens => { const z = pick(ready(), 'Hailstorm'); z.get(`value[GAME_ADS_Y] = ${sens}`); z.get('prepare_gun()'); return (fire(z, 1016).y - 8) * sens; };
   const base = at(13); for (const s of [8, 10, 20, 26, 40]) near(at(s) / base, 1, 0.1);
+});
+test('aiming halves the kick, so it needs half the pull of hip fire at the same sensitivity', () => {
+  const z = ready(); z.get('value[RECOIL_HIP] = 1'); z.get('value[GAME_LOOK_Y] = 13');
+  for (const gun of ['Striker AR', 'Shield Breaker AR', 'Drum Gun', 'Spire Rifle']) {
+    pick(z, gun); z.get('prepare_gun()'); near(z.get('ads_level') / z.get('hip_level'), 0.5, 0.02);
+  }
 });
 test('the side push follows the horizontal sensitivity', () => {
   const at = (more, pad) => { const z = pick(ready(), 'Hailstorm'); z.get('side = 10'); z.get('pull = 0'); z.get('value[RECOIL_HIP] = 1'); for (const k in more) z.get(`value[${k}] = ${more[k]}`); z.get('prepare_gun()'); return fire(z, 1016, pad).x - 8; };
@@ -259,7 +265,7 @@ test('a View tap still reaches the game', () => {
 test('F3 tunes while you shoot, saves per gun, and Enter goes back to the preset', () => {
   const z = pick(ready(), 'Striker AR'); const base = fire(z, 1016).y; z.press('F3'); is(z, 'TUNE');
   keys(z, 'UP UP UP UP RIGHT'); assert.equal(z.blocked, false); assert.deepEqual([z.get('pull'), z.get('side')], [120, 1]);
-  assert.ok(fire(z, 1016).y > base + 1.5); z.press('F3'); is(z, 'PLAY');
+  assert.ok(fire(z, 1016).y > base + 0.7); z.press('F3'); is(z, 'PLAY');
   const again = ready(z); assert.deepEqual([gunName(again), again.get('pull'), again.get('side')], ['Striker AR', 120, 1]);
   pick(z, 'Stampede SMG'); assert.equal(z.get('pull'), 100); pick(z, 'Striker AR'); assert.equal(z.get('pull'), 120);
   keys(z, 'F3 ENTER F3'); assert.equal(z.get('pull'), 100); assert.equal(ready(z).get('pull'), 100);
@@ -423,8 +429,8 @@ test('letting go stops at once, and the next pull fires at once', () => {
 });
 test('recoil control pulls the same for each shot through rapid fire, on Preset and Custom', () => {
   const pull = (on, custom) => { const z = pick(ready(), 'Lancehead Pistol'); z.get(`value[FIRE_RAPID] = ${on}`); if (custom) keys(z, 'F3 UP UP UP UP LEFT F3'); z.get('prepare_gun()'); return fire(z, 1450); };
-  const [a, b, c] = [pull(0), pull(1), pull(1, true)]; assert.ok(a.y > 10); near(b.y * 145 / (a.y * 130), 1, 0.03); // the shots are 145 ms apart instead of 130
-  assert.ok(c.y > b.y + 1); assert.ok(c.x < 0);
+  const [a, b, c] = [pull(0), pull(1), pull(1, true)]; assert.ok(a.y > 9); near(b.y * 145 / (a.y * 130), 1, 0.03); // the shots are 145 ms apart instead of 130
+  assert.ok(c.y > b.y + 0.4); assert.ok(c.x < 0);
 });
 test('the pull lands with the shots of a slow gun', () => {
   const z = rapid('Last Gasp Pistol'); Object.assign(z.pad, { LT: 100, RT: 100 });
