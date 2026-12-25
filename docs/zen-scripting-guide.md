@@ -75,7 +75,7 @@ Working examples are in [snippets/patterns.gpc](snippets/patterns.gpc). They com
 
 ## Fortnite presets
 
-The launcher lists 152 guns and items from the five seasons between March and December 2026: Chapter 7 Seasons 2, 3 and 4 (Showdown, Runners, Override), Treasure Hunters and Infinite Season 1. A gun that came back is listed once. In the menu, open Guns, then pick the type, gun and slot. Each type runs from A to Z, and names too long for the screen scroll.
+The launcher lists 239 guns and items. They cover the five seasons between March and December 2026 (Chapter 7 Seasons 2, 3 and 4, Treasure Hunters and Infinite Season 1), Reload since its launch, and OG, which left the game on 5 December 2026. A gun that came back is listed once. An OG gun is only listed apart, with OG after its name, when its numbers differ from the newer gun's. In the menu, open Guns, then pick the type, gun and slot. Each type runs from A to Z, and names too long for the screen scroll.
 
 **Everything starts off.** A fresh install changes nothing about your aim. Turn on Recoil → Control for recoil control, Aim → Assist for aim assist, and Fire → Rapid fire for rapid fire.
 
@@ -114,7 +114,8 @@ The script's defaults expect these controller settings. Epic does not publish it
 - After an empty magazine the pull waits for the gun's reload time, then starts again if you are still firing.
 
 **How each preset is chosen**
-- Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), and from [fortnite.gs](https://fortnite.gs/weapons/) for guns fndb.gg does not have, both read on 25 December 2026. Both say they read the game files, and they agree on every gun I compared except the 9mm Baba Yaga (3.4 or 4). Which guns each season had is from the [Fortnite Wiki](https://fortnite.weirdgloop.org/w/Seasons).
+- Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), and from [fortnite.gs](https://fortnite.gs/weapons/) for guns fndb.gg does not have, both read on 25 December 2026. Both say they read the game files, and they agree on every gun I compared except the 9mm Baba Yaga (3.4 or 4). Which guns each season, [Reload](https://fortnite.weirdgloop.org/w/Fortnite_Reload) and [OG](https://fortnite.weirdgloop.org/w/Fortnite_OG) had is from the [Fortnite Wiki](https://fortnite.weirdgloop.org/w/Seasons).
+- Not listed from Reload: most boss and exotic versions, such as the Enhanced Spire Rifle. Start from the gun they are based on. The Bass Boost is missing because its fire rate is not published.
 - The numbers are for the best version of each gun. Common versions kick up to about a fifth more.
 - Pull is recoil per shot divided by the time between shots, so guns are balanced against each other from data.
 - The preset cancels the average climb, because that is all a script can cancel. Sideways recoil is listed without a direction and spread is random, so neither has an average to pull against. Side therefore stays at 0.
@@ -149,7 +150,7 @@ The script's defaults expect these controller settings. Epic does not publish it
 **Rapid fire page**
 - Hold the trigger and the script taps it for you. It cannot beat a gun's own fire rate, so it times the taps to it: one tap lands 15 ms after the listed time for the next shot, and shorter ones in between catch a shot the game missed.
 - It taps pistols, shotguns, DMRs and snipers. Rifles and SMGs are automatic, so they are simply held. Special items are held too, because they are drawn, charged or thrown. All guns taps everything.
-- Exceptions: both Knock Tally Shotguns are automatic, and the Bank Shot Pistol and the Foundation's Rift Rifle fire when you let go, so all four are held.
+- Exceptions: both Knock Tally Shotguns are automatic, and the Bank Shot Pistol, the Charge Shotgun and the Foundation's Rift Rifle fire when you let go, so all five are held.
 - fortnite.gs lists a trigger type, but it calls even pump shotguns automatic. I only relied on it for rifles, SMGs and guns that fire on release.
 - Tap ms (40) is how long each press lasts, and roughly the gap after it. Sellers of similar scripts use anything from 10 to 45. Raise it if shots go missing.
 - Recoil control and aim assist read your own trigger, not the taps, so both keep running. Each pull meets its shot, on Preset or Custom.
@@ -160,7 +161,7 @@ The script's defaults expect these controller settings. Epic does not publish it
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
 - The Combat Assault Rifles kick about three times as hard as other rifles in the data, so their preset moves the stick 45%, more than any other gun. Lower Pull if they sink.
-- Miniguns overheat instead of reloading, so they are entered with a magazine that never runs out.
+- Miniguns and the Sideways Rifle have no magazine in the data, because they overheat instead of reloading, so they are entered with a magazine that never runs out.
 - Spread and sideways recoil are random. No script can remove them.
 - In build modes, pressing aim and fire together also triggers the pull.
 

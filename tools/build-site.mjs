@@ -19,7 +19,7 @@ const z = GpcSim.create(src);
 const guns = z.get('GUN'), names = z.get('NAME').map(([n, ...c]) => String.fromCharCode(...c.slice(0, n))), kinds = z.get('KIND_NAME');
 z.run(3000);
 // Entered as 100 with the pull off. The source lists these as zero and has no figure for the others.
-const ZERO = ['Crown Holder AR', 'Infinite Crown Holder AR', "Zoro's Three Sword Style", 'Chaos Exploder Rifle', "Dark Voyager's Chaos Rifle", 'Flex SMG', 'Mega Buster', 'Overdrive Pulse Rifle', 'Leadspitter 3000'];
+const ZERO = ['Crown Holder AR', 'Infinite Crown Holder AR', "Zoro's Three Sword Style", 'Chaos Exploder Rifle', "Dark Voyager's Chaos Rifle", 'Flex SMG', 'Mega Buster', 'Overdrive Pulse Rifle', 'Leadspitter 3000', 'Collateral Damage Assault Rifle', 'Cube Splitter SMG', 'Morphite Flex SMG'];
 const list = z.get('LIST'), presets = z.get('GROUP').map(([first, count], kind) => [kinds[kind], list.slice(first, first + count).map(id => {
   z.get(`put_gun(0, ${id})`);
   const [vert, , , preset] = guns[id - 1], name = names[id - 1], listed = !(vert === 100 && !preset);

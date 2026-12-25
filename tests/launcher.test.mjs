@@ -410,7 +410,7 @@ test('automatic guns and special items stay held, unless All guns is on', () => 
   }
 });
 test('rapid fire taps every pistol, shotgun, DMR and sniper that is not automatic', () => {
-  const z = ready(), tapped = ['PISTOL', 'SHOTGUN', 'DMR', 'SNIPER'].map(k => z.get(k)), held = ['Knock Tally Shotgun', 'Infinite Knock Tally Shotgun', 'Bank Shot Pistol', "The Foundation's Rift Rifle"];
+  const z = ready(), tapped = ['PISTOL', 'SHOTGUN', 'DMR', 'SNIPER'].map(k => z.get(k)), held = ['Knock Tally Shotgun', 'Infinite Knock Tally Shotgun', 'Bank Shot Pistol', 'Charge Shotgun', "The Foundation's Rift Rifle"];
   z.get('GUN').forEach((g, i) => assert.equal(g[6], +(tapped.includes(g[4]) && !held.includes(NAMES[i])), NAMES[i]));
 });
 test('a slot with no gun, an untouched trigger and the menu are left alone', () => {
@@ -459,4 +459,22 @@ test('the line beside the icons stays one pixel wide on every page', () => {
   for (const page of ['ENTER', 'ENTER ENTER', 'DOWN ENTER', 'DOWN DOWN ENTER', 'DOWN DOWN DOWN ENTER', 'DOWN DOWN DOWN DOWN ENTER']) {
     const z = keys(ready(), 'F1 ' + page); for (let y = 0; y < 64; y++) { assert.equal(z.px[y * 128 + 29], 1); assert.equal(z.px[y * 128 + 30], 0); if (y < 18 || y > 45) assert.equal(z.px[y * 128 + 28], 0); }
   }
+});
+
+test('the guns of Reload and OG are listed, without copies of one another', () => {
+  const z = make(), names = NAMES, guns = z.get('GUN');
+  const row = n => { const i = names.indexOf(n); assert.ok(i >= 0, n); return guns[i]; };
+  for (const n of ['Morphite Assault Rifle', 'Striker Burst Rifle', 'Pulse Rifle', 'Two-Shot Shotgun', 'Combat SMG', 'Suppressed Pistol', 'Tactical Assault Rifle', 'Heavy Sniper Rifle']) row(n);
+  for (const n of ['Assault Rifle OG', 'Scoped Assault Rifle OG', 'Pump Shotgun OG', 'Bolt-Action Sniper Rifle OG', 'Tactical Submachine Gun OG', 'Drum Shotgun', 'Storm Scout Sniper Rifle']) row(n);
+  assert.equal(new Set(names).size, names.length);
+  // An OG gun is only listed when it behaves differently from the gun it is named after.
+  for (const n of names.filter(x => x.endsWith(' OG'))) {
+    const base = names.indexOf(n.slice(0, -3));
+    if (base >= 0) assert.notDeepEqual(row(n).slice(0, 3), guns[base].slice(0, 3), n);
+  }
+  // The Tactical Assault Rifle that is in the game now, not the slow one that shares its name.
+  assert.deepEqual(row('Tactical Assault Rifle').slice(0, 3), [225, 142, 30]);
+  assert.equal(row('Charge Shotgun')[6], z.get('HELD')); assert.equal(row('Storm Scout Sniper Rifle')[6], z.get('TAPPED'));
+  // Every gun can be tuned and saved: pull and side both fit in the Zen's 1024 saved values.
+  assert.ok(z.get('TUNE_BASE') + names.length * 2 <= 1024); assert.ok(names.length < 255);
 });
