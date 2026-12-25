@@ -66,15 +66,15 @@
   // Demos press the same buttons you would.
   const DEMOS = {
     gun: {
-      key: ['F1', 'ENTER', 'ENTER', 'ENTER', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1'],
-      pad: ['LT MENU', 'A', 'A', 'A', 'DOWN', 'DOWN', 'A', 'A', 'LT MENU'], text: 'Menu, season, type, gun, slot, done.',
+      key: ['F1', 'ENTER', 'ENTER', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1'],
+      pad: ['LT MENU', 'A', 'A', 'DOWN', 'DOWN', 'A', 'A', 'LT MENU'], text: 'Menu, type, gun, slot, done.',
     },
     on: {
       key: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'BACKSPACE', 'DOWN', 'ENTER', 'ENTER', 'F1', '+fire', '-fire'],
       pad: ['LT MENU', 'DOWN', 'DOWN', 'DOWN', 'A', 'A', 'B', 'DOWN', 'A', 'A', 'LT MENU', '+fire', '-fire'], text: 'Recoil on, Aim assist on, saved. Watch the stick.',
     },
     rapid: {
-      on: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1', '3', 'F2', 'F2', 'F2', 'F2'],
+      on: ['F1', 'ENTER', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'ENTER', 'BACKSPACE', 'BACKSPACE', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1'],
       key: ['F1', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1', '+fire', '-fire'], pad: ['LT MENU', 'DOWN', 'DOWN', 'A', 'A', 'LT MENU', '+fire', '-fire'], text: 'Rapid fire on, then one long pull with a pistol.',
     },
     tune: {
@@ -104,17 +104,15 @@
   all('[data-demo]').forEach(b => b.addEventListener('click', () => demo(b.dataset.demo)));
 
   // Gun presets.
-  const pick = { season: 0, kind: 'AR' };
+  let kind = 'AR';
   const tab = (text, on) => Object.assign(document.createElement('button'), { type: 'button', textContent: text, role: 'tab', ariaSelected: String(on), tabIndex: on ? 0 : -1 });
   function tabs(id, names, now, then) {
     $(id).replaceChildren(...names.map((n, i) => { const t = tab(n, n === now); t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', n === now); t.addEventListener('click', () => { then(n, i); guns(); $(id).children[i].focus({ preventScroll: true }); }); return t; }));
   }
   function guns() {
-    const s = SEASONS[pick.season], kinds = s.kinds.map(k => k[0]);
-    if (!kinds.includes(pick.kind)) pick.kind = kinds[0];
-    tabs('season', SEASONS.map(x => x.name), s.name, (_, i) => { pick.season = i; });
-    tabs('kind', kinds, pick.kind, n => { pick.kind = n; });
-    $('guns-body').replaceChildren(...s.kinds.find(k => k[0] === pick.kind)[1].map(row => {
+    tabs('kind', GUNS.map(k => k[0]), kind, n => { kind = n; });
+    $('guns-body').parentElement.parentElement.scrollTop = 0;
+    $('guns-body').replaceChildren(...GUNS.find(k => k[0] === kind)[1].map(row => {
       const tr = document.createElement('tr');
       row.forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i) td.className = 'm r'; tr.append(td); });
       return tr;

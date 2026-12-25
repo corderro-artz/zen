@@ -6,7 +6,7 @@ Cronus Zen scripts by [Vaporsoft](https://www.vaporsoft.dev/), with a site to tr
 
 [FN] Vaporsoft Launcher is a menu on the Zen screen for PC, with a keyboard and mouse or an Xbox controller.
 
-- Recoil control with presets for 54 guns and items in two seasons, and five slots
+- Recoil control with presets for 239 guns and items, sorted by type, and five slots
 - Every gun has a preset worked out from the game data, and room for your own tuning. Switch between them at any time.
 - The pull is worked out from the gun data and the Fortnite sensitivity you enter
 - Slots change with their own buttons, so the Zen never switches guns in the game

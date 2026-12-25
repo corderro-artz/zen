@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0-alpha
+
+Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested on a Cronus Zen. Your settings, slots and gun tuning carry over. If you used both seasons, you keep the slots of the one you had selected.
+
+**Added**
+
+- **185 more guns**, 239 in all:
+  - 98 from Chapter 7 Seasons 2, 3 and 4: Showdown, Runners and Override.
+  - 65 from Reload, past and present.
+  - 22 from OG, which left the game on 5 December 2026. Their names end in OG if a newer gun has the same name.
+- Snipers have their own type.
+- **Credits**, at the bottom of the Setup page.
+
+**Changed**
+
+- **No more seasons.** Guns are sorted by type and then A to Z, and each one is listed once. There is one set of five slots.
+- **Rapid fire** now holds every rifle and SMG, because the data lists them as automatic. It also holds guns that fire when you let go of the trigger.
+- The Where We Droppin Pistol has a preset, now that its recoil is listed.
+
 ## 0.1.0-alpha
 
 Tested in the simulator and compiled in Zen Studio Live 1.0.13. Not yet tested on a Cronus Zen. Your settings and gun tuning carry over from 0.0.0-alpha.
