@@ -7,14 +7,16 @@ Cronus Zen scripts by [Vaporsoft](https://www.vaporsoft.dev/), with a site to tr
 [FN] Vaporsoft Launcher is a menu on the Zen screen for PC, with a keyboard and mouse or an Xbox controller.
 
 - Recoil control with presets for 54 guns and items in two seasons, five slots, and live tuning
-- Aim assist that keeps the game's own aim assist active. It cannot see enemies or make that assist stronger.
+- The pull is worked out from the gun data and the Fortnite sensitivity you enter
+- Slots change with their own buttons, so the Zen never switches guns in the game
+- Aim assist that keeps the game's own aim assist active. It cannot see enemies or make that assist stronger. Aiming and hip fire have separate strengths.
 - Everything that changes your aim starts off
 
 Get it from the [Fortnite page](https://www.vaporsoft.dev/zen/fortnite/), which can open it straight in Zen Studio Live.
 
 > **Disclaimer:** Epic lists the Cronus Zen as [restricted hardware](https://www.epicgames.com/help/fortnite-battle-royale-c-34254770/player-behavior-c-40491939/why-am-i-receiving-a-restricted-hardware-warning-in-fortnite-a23729985) in Fortnite, so using one can lead to a warning or a ban. Use it at your own discretion.
 
-The script compiles in Zen Studio Live 1.0.13 and is tested in a simulator. It has not been tested on a Cronus Zen or in Fortnite yet.
+The script compiles in Zen Studio Live 1.0.13 and is tested in a simulator. Version 0.1.0-alpha has not been tested on a Cronus Zen yet.
 
 ## Work on it
 

@@ -63,12 +63,12 @@
       pad: ['LT MENU', 'A', 'A', 'A', 'DOWN', 'DOWN', 'A', 'A', 'LT MENU'], text: 'Menu, season, type, gun, slot, done.',
     },
     on: {
-      key: ['F1', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'BACKSPACE', 'DOWN', 'ENTER', 'ENTER', 'F1', '+fire', '-fire'],
-      pad: ['LT MENU', 'DOWN', 'DOWN', 'A', 'A', 'B', 'DOWN', 'A', 'A', 'LT MENU', '+fire', '-fire'], text: 'Recoil on, Aim assist on, saved. Watch the stick.',
+      key: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'BACKSPACE', 'DOWN', 'ENTER', 'ENTER', 'F1', '+fire', '-fire'],
+      pad: ['LT MENU', 'DOWN', 'DOWN', 'DOWN', 'A', 'A', 'B', 'DOWN', 'A', 'A', 'LT MENU', '+fire', '-fire'], text: 'Recoil on, Aim assist on, saved. Watch the stick.',
     },
     tune: {
-      on: ['F1', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1'],
-      key: ['F3', '+fire', 'UP', 'UP', 'UP', 'LEFT', '-fire', 'F3'], pad: ['LT MENU', 'DOWN', 'A', 'A', '+fire', 'UP', 'UP', 'UP', 'LEFT', '-fire', 'LT MENU'], text: 'Pull goes up while firing, then it saves.',
+      on: ['F1', 'DOWN', 'DOWN', 'DOWN', 'ENTER', 'ENTER', 'F1'],
+      key: ['F3', '+fire', 'UP', 'UP', 'UP', 'LEFT', '-fire', 'F3'], pad: ['LT MENU', 'UP', 'UP', 'A', 'A', '+fire', 'UP', 'UP', 'UP', 'LEFT', '-fire', 'LT MENU'], text: 'Pull goes up while firing, then it saves.',
     },
   };
   const HINT = $('hint').textContent; let run = 0;

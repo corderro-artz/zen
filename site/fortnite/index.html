@@ -45,10 +45,10 @@
         <div class="five"><button class="btn sm" type="button" data-key="1" aria-label="Slot 1">1</button><button class="btn sm" type="button" data-key="2" aria-label="Slot 2">2</button><button class="btn sm" type="button" data-key="3" aria-label="Slot 3">3</button><button class="btn sm" type="button" data-key="4" aria-label="Slot 4">4</button><button class="btn sm" type="button" data-key="5" aria-label="Slot 5">5</button></div>
       </div>
       <div class="keys" data-show="pad" hidden>
-        <button class="btn sm" type="button" data-pad="LT MENU">LT + Menu</button><button class="btn sm" type="button" data-pad="VIEW DOWN">View + down</button><button class="btn sm" type="button" data-pad="VIEW RB">View + RB</button>
+        <button class="btn sm" type="button" data-pad="LT MENU">LT + Menu</button><button class="btn sm" type="button" data-pad="VIEW DOWN">View + down</button><button class="btn sm" type="button" data-pad="VIEW UP">View + up</button>
         <button class="btn sm" type="button" data-pad="A">A</button><button class="btn sm" type="button" data-pad="UP" aria-label="D-pad up">{{i:arrow-up}}</button><button class="btn sm" type="button" data-pad="B">B</button>
         <button class="btn sm" type="button" data-pad="LEFT" aria-label="D-pad left">{{i:arrow-left}}</button><button class="btn sm" type="button" data-pad="DOWN" aria-label="D-pad down">{{i:arrow-down}}</button><button class="btn sm" type="button" data-pad="RIGHT" aria-label="D-pad right">{{i:arrow-right}}</button>
-        <div class="two"><button class="btn sm" type="button" data-pad="LB">LB</button><button class="btn sm" type="button" data-pad="RB">RB</button></div>
+        <div class="two"><button class="btn sm" type="button" data-pad="VIEW LB">View + LB</button><button class="btn sm" type="button" data-pad="VIEW RB">View + RB</button></div>
       </div>
       <button class="btn ink" type="button" data-pad="LT RT" id="fire">{{i:target}}Hold to aim and fire</button>
       <div class="read"><svg viewBox="-28 -28 56 56" aria-hidden="true"><circle r="27"/><circle id="dot" r="6"/></svg><span id="out">Right stick is centred</span></div>
@@ -58,10 +58,10 @@
 </div></section>
 
 <section class="sec alt" id="how" data-name="How it works"><div class="in">
-  <div class="sh"><b class="jp" aria-hidden="true">概要</b><span class="lab">How it works</span><h2>You pick the gun. It handles the climb.</h2><p>The Zen can’t see your game, so you tell it which gun is in each slot.</p></div>
+  <div class="sh"><b class="jp" aria-hidden="true">概要</b><span class="lab">How it works</span><h2>You pick the gun. It handles the climb.</h2><p>The Zen can’t see your game, so you tell it which gun you are holding.</p></div>
   <div class="cards">
     <div class="box fc"><span class="lab"><b>01</b> Pick</span><h4>Put guns in slots</h4><p>Choose the season, the gun type and the gun, then one of five slots. The Zen remembers them.</p></div>
-    <div class="box fc"><span class="lab"><b>02</b> Switch</span><h4>Change guns as usual</h4><p>Press 1 to 5, or LB and RB. The Zen follows and loads that gun’s preset.</p></div>
+    <div class="box fc"><span class="lab"><b>02</b> Switch</span><h4>Match the slot</h4><p>When you swap guns in Fortnite, press 1 to 5, or hold View and tap LB or RB. Only the Zen changes; the game sees nothing.</p></div>
     <div class="box fc"><span class="lab"><b>03</b> Fire</span><h4>Aim and shoot</h4><p>It moves the right stick down by the amount that gun needs. Your own aim is added on top.</p></div>
   </div>
   <div class="cards two-up">
@@ -86,18 +86,18 @@
   <div class="sh"><b class="jp" aria-hidden="true">構成</b><span class="lab">Settings</span><h2>Match these numbers</h2><p>Fortnite sees a controller either way, so its settings are the same for both.</p></div>
   <div class="split top">
     <div class="stack"><h3 class="tabs-h">In Fortnite, controller options</h3>
-      <table class="dtb dn"><thead><tr><th>Setting</th><th class="r">Value</th></tr></thead><tbody>
-      <tr><td>Advanced Options</td><td class="m r">On</td></tr><tr><td>Look speed, horizontal and vertical</td><td class="m r">42%</td></tr><tr><td>ADS look speed, horizontal and vertical</td><td class="m r">13%</td></tr><tr><td>Every turning boost</td><td class="m r">0%</td></tr><tr><td>Look input curve</td><td class="m r">Linear</td></tr><tr><td>Look dampening time</td><td class="m r">0</td></tr><tr><td>Right stick deadzone</td><td class="m r">8%</td></tr><tr><td>Aim assist strength</td><td class="m r">100%</td></tr></tbody></table>
-      <p class="hint">Prefer other speeds? Enter the same numbers on the Zen’s Recoil page.</p></div>
+      <table class="dtb dn"><thead><tr><th>Setting</th><th class="r">Value</th><th>Zen, Game page</th></tr></thead><tbody>
+      <tr><td>Look speed, horizontal and vertical</td><td class="m r">42%</td><td>Look X, Look Y</td></tr><tr><td>ADS look speed, horizontal and vertical</td><td class="m r">13%</td><td>ADS X, ADS Y</td></tr><tr><td>Right stick deadzone</td><td class="m r">8%</td><td>Deadzone</td></tr><tr><td>Advanced Options</td><td class="m r">On</td><td></td></tr><tr><td>Every turning boost</td><td class="m r">0%</td><td></td></tr><tr><td>Look input curve</td><td class="m r">Linear</td><td></td></tr><tr><td>Look dampening time</td><td class="m r">0</td><td></td></tr><tr><td>Aim assist strength</td><td class="m r">100%</td><td></td></tr></tbody></table>
+      <p class="hint">Prefer other speeds? Keep yours and enter the same numbers on the Zen’s Game page. The recoil pull adjusts to them.</p></div>
     <div class="stack"><div class="tabs" role="tablist" aria-label="What you play with" data-input><button type="button" role="tab" aria-selected="true" data-to="key">{{i:keyboard}}Keyboard and mouse</button><button type="button" role="tab" aria-selected="false" data-to="pad">{{i:gamepad}}Controller</button></div>
       <div class="stack" data-show="key">
         <table class="dtb dn"><thead><tr><th colspan="2">In Zen Studio, Mouse &amp; Keyboard Settings</th></tr></thead><tbody>
-        <tr><td>Ports</td><td>Keyboard in A2, mouse in A3</td></tr><tr><td>Aim and fire</td><td>Right mouse to LT, left mouse to RT</td></tr><tr><td>X/Y Ratio</td><td>1.00</td></tr><tr><td>Ballistic curve</td><td>Straight diagonal line</td></tr><tr><td>Deadzone X and Y</td><td>Raise until the smallest mouse move registers</td></tr><tr><td>Sensitivity</td><td>Raise until turning around feels right</td></tr><tr><td>Boost and Smoothness</td><td>As low as they go</td></tr><tr><td>Mouse DPI</td><td>2000 or lower</td></tr></tbody></table>
+        <tr><td>Ports</td><td>Keyboard in A2, mouse in A3</td></tr><tr><td>Aim and fire</td><td>Right mouse to LT, left mouse to RT</td></tr><tr><td>Switch weapon</td><td>Two free keys to LB and RB, such as Q and E</td></tr><tr><td>X/Y Ratio</td><td>1.00</td></tr><tr><td>Ballistic curve</td><td>Straight diagonal line</td></tr><tr><td>Deadzone X and Y</td><td>Raise until the smallest mouse move registers</td></tr><tr><td>Sensitivity</td><td>Raise until turning around feels right</td></tr><tr><td>Boost and Smoothness</td><td>As low as they go</td></tr><tr><td>Mouse DPI</td><td>2000 or lower</td></tr></tbody></table>
         <p class="hint">Set both the HIP and ADS profiles. Don’t map 1 to 5, F1 to F3, the arrows, Enter or Backspace, because the script reads those itself. You need a second keyboard and mouse for Windows.</p></div>
       <div class="stack" data-show="pad" hidden>
         <table class="dtb dn"><thead><tr><th colspan="2">With an Xbox controller</th></tr></thead><tbody>
-        <tr><td>Port</td><td>Controller in A1</td></tr><tr><td>Aim</td><td>LT</td></tr><tr><td>Fire</td><td>RT</td></tr><tr><td>Switch weapon</td><td>LB and RB</td></tr><tr><td>Camera drifts</td><td>Raise the deadzone in Fortnite and on the Zen by the same amount</td></tr></tbody></table>
-        <p class="hint">Keep those buttons as they are; the script can’t follow a remap. Start in Zero Build. In build modes, LB, RB and the triggers also place pieces, which can put the Zen on the wrong slot.</p></div>
+        <tr><td>Port</td><td>Controller in A1</td></tr><tr><td>Aim</td><td>LT</td></tr><tr><td>Fire</td><td>RT</td></tr><tr><td>Switch weapon</td><td>LB and RB, as always. The Zen ignores them</td></tr><tr><td>Camera drifts</td><td>Raise the deadzone in Fortnite and on the Zen by the same amount</td></tr></tbody></table>
+        <p class="hint">Keep aim and fire on LT and RT; the script can’t follow a remap. In build modes, pressing both at once also starts the pull.</p></div>
     </div>
   </div>
 </div></section>
@@ -109,9 +109,8 @@
     <tr><td>Move, or change a value</td><td>{{k:Arrows}}</td><td>{{k:D-pad}}</td></tr>
     <tr><td>Enter</td><td>{{k:Enter}}</td><td>{{k:A}}</td></tr>
     <tr><td>Back</td><td>{{k:Backspace}}</td><td>{{k:B}}</td></tr>
-    <tr><td>Switch slot</td><td>{{k:1}} to {{k:5}}</td><td>{{k:LB}} or {{k:RB}}</td></tr>
-    <tr><td>Next gun in this slot</td><td>{{k:F2}}</td><td>{{k:View}} + {{k:D-pad down}}</td></tr>
-    <tr><td>Correct the slot shown</td><td>{{k:F2}} + {{k:1}} to {{k:5}}</td><td>{{k:View}} + {{k:LB}} or {{k:RB}}</td></tr>
+    <tr><td>Change slot, on the Zen only</td><td>{{k:1}} to {{k:5}}</td><td>Hold {{k:View}}, tap {{k:LB}} or {{k:RB}}</td></tr>
+    <tr><td>Next gun in this slot</td><td>{{k:F2}}</td><td>Hold {{k:View}}, tap {{k:D-pad down}}</td></tr>
     <tr><td>Live tuning</td><td>{{k:F3}}</td><td>Menu, Slots, then {{k:A}} on a slot</td></tr>
   </tbody></table>
   <div class="row"><button class="btn" type="button" data-demo="gun">{{i:play}}Watch it pick a gun</button></div>
@@ -128,19 +127,19 @@
       <ol data-show="key"><li>Press {{k:F1}}, go down to Aim and press {{k:Enter}}.</li><li>Press {{k:Enter}} on Assist to turn it on.</li><li>Press {{k:F1}} to save.</li></ol>
       <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, go down to Aim and press {{k:A}}.</li><li>Press {{k:A}} on Assist to turn it on.</li><li>Press {{k:LT}} + {{k:Menu}} to save.</li></ol></div>
   </div>
-  <table class="dtb dn fix"><thead><tr><th>Aim setting</th><th class="r">Starts at</th><th>What it does</th></tr></thead><tbody><tr><td>Size</td><td class="m r">3</td><td>How far the stick circles. Lower it if your crosshair shakes.</td></tr><tr><td>Speed</td><td class="m r">5</td><td>Circles each second.</td></tr><tr><td>Fire only</td><td class="m r">Off</td><td>Runs only while you aim and shoot.</td></tr><tr><td>Hip fire</td><td class="m r">Off</td><td>Also runs when you shoot without aiming.</td></tr></tbody></table>
+  <table class="dtb dn fix"><thead><tr><th>Aim setting</th><th class="r">Starts at</th><th>What it does</th></tr></thead><tbody><tr><td>ADS size</td><td class="m r">3</td><td>How far the stick circles while you aim. Lower it if your crosshair shakes.</td></tr><tr><td>Hip size</td><td class="m r">Off</td><td>The same when you shoot without aiming. Raise it above 0 to turn it on.</td></tr><tr><td>ADS speed, Hip speed</td><td class="m r">5</td><td>Circles each second, set apart for each.</td></tr><tr><td>Fire only</td><td class="m r">Off</td><td>While aiming, runs only when you also shoot.</td></tr></tbody></table>
   <p class="hint after">Assist moves the right stick in a tiny circle while you aim. It can’t see enemies or make Fortnite’s aim assist stronger, and it fades out as you move the stick.</p>
 </div></section>
 
 <section class="sec" id="tuning" data-name="Tuning"><div class="in">
-  <div class="sh"><b class="jp" aria-hidden="true">階</b><span class="lab">Tuning</span><h2>Make it fit your aim</h2><p>Do this in Creative. Shoot a wall without moving your aim, and watch where the shots go.</p></div>
+  <div class="sh"><b class="jp" aria-hidden="true">階</b><span class="lab">Tuning</span><h2>Make it fit your aim</h2><p>Enter your sensitivity on the Game page first. Then do this in Creative. Shoot a wall without moving your aim, and watch where the shots go.</p></div>
   <div class="row bar"><div class="tabs" role="tablist" aria-label="Tune with" data-input><button type="button" role="tab" aria-selected="true" data-to="key">{{i:keyboard}}Keyboard</button><button type="button" role="tab" aria-selected="false" data-to="pad">{{i:gamepad}}Controller</button></div><button class="btn sm" type="button" data-demo="tune">{{i:play}}Watch it tune a gun</button></div>
   <div class="cards two-up steps">
     <div class="box fc"><span class="lab"><b>01</b> First, once</span><h4>Set the strength for every gun</h4>
       <ol data-show="key"><li>Aim with the Striker AR and empty a magazine.</li><li>Press {{k:F1}}, open Recoil, check Control is on, and move to Strength.</li><li>Shots climb: press {{k:Right}} twice. Shots sink: press {{k:Left}} twice.</li><li>Press {{k:F1}} to save, then shoot again. Repeat until it stays level.</li></ol>
       <ol data-show="pad" hidden><li>Aim with the Striker AR and empty a magazine.</li><li>Press {{k:LT}} + {{k:Menu}}, open Recoil with {{k:A}}, check Control is on, and move to Strength.</li><li>Shots climb: press {{k:D-pad right}} twice. Shots sink: press {{k:D-pad left}} twice.</li><li>Press {{k:LT}} + {{k:Menu}} to save, then shoot again. Repeat until it stays level.</li></ol></div>
     <div class="box fc"><span class="lab"><b>02</b> Only if needed</span><h4>Fine-tune one gun while you shoot</h4>
-      <ol data-show="key"><li>Switch to the gun with {{k:1}} to {{k:5}}, then press {{k:F3}}.</li><li>Keep aiming and shooting. The arrows now tune the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>Press {{k:F3}} to save. {{k:Enter}} brings back the preset.</li></ol>
+      <ol data-show="key"><li>Hold the gun in Fortnite, pick its slot with {{k:1}} to {{k:5}}, then press {{k:F3}}.</li><li>Keep aiming and shooting. The arrows now tune the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>Press {{k:F3}} to save. {{k:Enter}} brings back the preset.</li></ol>
       <ol data-show="pad" hidden><li>Press {{k:LT}} + {{k:Menu}}, open Slots, and press {{k:A}} on the gun’s slot.</li><li>Keep aiming and shooting. The D-pad now tunes the gun.</li><li>{{k:Up}} pulls down more, {{k:Down}} pulls less. {{k:Left}} and {{k:Right}} push sideways.</li><li>Press {{k:LT}} + {{k:Menu}} to save. To undo, set Pull and Side back by hand.</li></ol></div>
   </div>
   <table class="dtb dn fix"><thead><tr><th>What the shots do</th><th>What to change</th></tr></thead><tbody><tr><td>Climb</td><td>More Pull</td></tr><tr><td>Sink</td><td>Less Pull</td></tr><tr><td>Drift right</td><td>Side to the left</td></tr><tr><td>Drift left</td><td>Side to the right</td></tr><tr><td>Scatter at random</td><td>Nothing. That is bloom, and no script can remove it.</td></tr></tbody></table>
@@ -151,7 +150,7 @@
   <div class="stack">
   <div class="row"><div class="tabs bx" role="tablist" aria-label="Season" id="season"></div><div class="tabs" role="tablist" aria-label="Gun type" id="kind"></div></div>
   <table class="dtb dn"><thead><tr><th>Gun, as shown on the Zen</th><th class="r">Listed recoil</th><th class="r">Pull</th></tr></thead><tbody id="guns-body"></tbody></table>
-  <p class="hint">Recoil, fire rate and magazine size come from <a class="lnk" href="https://fndb.gg/weapons/" target="_blank" rel="noopener">fndb.gg</a>, read on 25 December 2026. The overall strength is an estimate, so tune it once.</p>
+  <p class="hint">Recoil, fire rate, magazine size and reload time come from <a class="lnk" href="https://fndb.gg/weapons/" target="_blank" rel="noopener">fndb.gg</a>, read on 25 December 2026. The overall strength is an estimate, so tune it once.</p>
   </div>
 </div></section>
 
