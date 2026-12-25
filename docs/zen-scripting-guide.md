@@ -106,11 +106,13 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 **How the pull is worked out**
 
-`stick % = recoil per shot × 48 ÷ (vertical sensitivity % × milliseconds per shot) × Strength × Pull`
+`stick % = recoil per shot × scale ÷ (vertical sensitivity % × milliseconds per shot) × Strength × Pull`
 
+- The scale is 24 while aiming and 48 from the hip.
 - Milliseconds per shot counts as 130 at most, so a slow gun is pulled once per shot and then let go.
 - Fortnite turns by stick times sensitivity, so half the sensitivity needs twice the stick. The script does that division with the numbers on the Game page. This holds for the Linear curve only.
-- Example: the Striker AR has 3.51 recoil at 127 ms. It pulls 10.2% at 13% ADS, and 5.1% at 26%.
+- Example: the Striker AR has 3.51 recoil at 127 ms. It pulls 5.1% at 13% ADS, and 2.6% at 26%.
+- The deadzone is added on top, because Fortnite ignores movement inside it. So a 5.1% pull leaves the Zen as 13.1% with a deadzone of 8. If the number on the Game page is higher than the one in Fortnite, the difference drags every gun down.
 - After an empty magazine the pull waits for the gun's reload time, then starts again if you are still firing.
 
 **How each preset is chosen**
@@ -130,15 +132,18 @@ The script's defaults expect these controller settings. Epic does not publish it
 - Switch between them with Enter in live tuning, or by holding View and tapping D-pad left or right. Each gun remembers both.
 
 **The overall strength is an estimate**
-- Nobody publishes how fast Fortnite turns at each sensitivity, so the 48 in the formula is an estimate. Your sensitivity and the gun data set the proportions; Strength corrects the scale once for every gun.
+- Nobody publishes how fast Fortnite turns at each sensitivity, so the scale in the formula is an estimate. Your sensitivity and the gun data set the proportions; Strength corrects the scale once for every gun.
 - Guides disagree on whether the ADS percentage stands alone or multiplies Look speed. The script treats it as standing alone. If you change only Look speed and the ADS pull feels different, adjust Strength.
-- The default is gentle on purpose: 4% to 21% of the stick for automatic guns. Too little leaves some climb you can correct. Too much drags your aim down.
+- Aiming gets half the scale, because the listed recoil does not include the game's reduction while you aim. One [unverified list of game values](https://pastebin.com/LL2285yd) has it as 0.5 and 0.65 on the two guns it covers. Before 0.2.1-alpha the script ignored it, and the first test on a real Zen found every gun pulling too hard.
+- The same list has a separate controller reduction of 0.5 for one scoped rifle. I left it out, because nothing shows which other guns have it.
+- The default is gentle on purpose: about 2% to 11% of the stick for most automatic guns. Too little leaves some climb you can correct. Too much drags your aim down.
 - The script never pulls more than 60%, whatever the settings.
 
 **Calibrate once**
-1. Turn on Recoil → Control. In Creative, aim the Striker AR at a wall and empty a magazine without touching your aim.
-2. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
-3. Every preset now matches your setup. Make a Custom tuning (F3) only for a gun that still feels wrong.
+1. Check that Deadzone, ADS X and ADS Y on the Game page match Fortnite exactly.
+2. Turn on Recoil → Control. In Creative, aim the Striker AR at a wall and empty a magazine without touching your aim.
+3. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
+4. Every preset now matches your setup. Make a Custom tuning (F3) only for a gun that still feels wrong.
 
 **Aim assist page**
 - Assist moves the right stick in a small circle while you aim, so Fortnite's own aim assist stays active. The circle adds up to no movement and fades out as you move the stick.
@@ -160,7 +165,7 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
-- The Combat Assault Rifles kick about three times as hard as other rifles in the data, so their preset moves the stick 45%, more than any other gun. Lower Pull if they sink.
+- The Combat Assault Rifles kick about three times as hard as other rifles in the data, so their preset moves the stick about 22%, more than any other gun. Lower Pull if they sink.
 - Miniguns and the Sideways Rifle have no magazine in the data, because they overheat instead of reloading, so they are entered with a magazine that never runs out.
 - Spread and sideways recoil are random. No script can remove them.
 - In build modes, pressing aim and fire together also triggers the pull.
