@@ -15,7 +15,8 @@ const setting = (z, name) => z.get(`value[${name}]`);
 const nameOf = row => String.fromCharCode(...row.slice(1, row[0] + 1));
 const gunName = z => (z.get('slots[slot]') ? nameOf(z.get('NAME[gun_row]')) : 'None');
 const is = (z, screen) => assert.equal(z.get('screen'), z.get(screen));
-const pick = (z, name) => { for (let i = 0; i < 60 && gunName(z) !== name; i++) z.press('F2'); assert.equal(gunName(z), name); return z; };
+const NAMES = make().get('NAME').map(nameOf);
+const pick = (z, name) => { const id = NAMES.indexOf(name) + 1; assert.ok(id, name); z.get(`put_gun(slot, ${id})`); z.get('wake()'); z.tick(); return z; };
 const pad = (z, b, v = 100) => { z.pad[b] = v; z.tick(2); z.pad[b] = 0; return z.tick(2); };
 
 // Holds View, presses another button, then lets both go.
@@ -82,14 +83,19 @@ test('an idle screen does not redraw', () => {
 });
 
 // Presets
-test('every season has guns, a loadout and names that fit', () => {
-  const z = ready(), names = z.get('NAME').map(nameOf), guns = z.get('GUN'); assert.equal(names.length, guns.length);
-  let next = 0;
-  for (const [first, count, ...slots] of z.get('SEASON')) {
-    assert.equal(first, next); next += count; assert.ok(count <= z.get('SEASON_GUNS_MAX')); assert.ok(slots.every(s => s <= count));
-    const kinds = guns.slice(first, next).map(g => g[4]); assert.deepEqual(kinds, [...kinds].sort((a, b) => a - b), 'grouped by type');
-  }
-  assert.equal(next, guns.length); assert.equal(new Set(names).size, names.length); assert.equal(encode(src), src, 'run tools/gun-names.mjs');
+test('every gun is listed once, by type and then A to Z', () => {
+  const z = ready(), guns = z.get('GUN'), list = z.get('LIST'), kinds = z.get('KIND_NAME'); let next = 0;
+  assert.deepEqual([NAMES.length, guns.length, list.length], Array(3).fill(z.get('GUN_COUNT'))); assert.equal(new Set(NAMES).size, NAMES.length);
+  z.get('GROUP').forEach(([first, count], kind) => {
+    assert.equal(first, next); next += count; const ids = list.slice(first, next), names = ids.map(i => NAMES[i - 1]);
+    assert.ok(count && ids.every(i => guns[i - 1][4] === kind), kinds[kind]); assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
+  });
+  assert.equal(next, list.length); assert.equal(kinds.length, z.get('KIND_COUNT')); assert.equal(encode(src), src, 'run tools/gun-names.mjs');
+  assert.deepEqual(z.get('LOADOUT').map(i => NAMES[i - 1] || ''), ['Shield Breaker AR', 'Knock Tally Shotgun', 'Hailstorm', '', '']);
+  assert.ok(z.get('TUNE_BASE') + NAMES.length * 2 <= 1024);
+});
+test('guns from every season since Chapter 7 Season 2 are there', () => {
+  for (const n of ['Nemesis AR', 'Chaos Reloader Shotgun', 'Spire Rifle', 'Stinger SMG', 'Drum Gun', 'Pump Shotgun', 'Hammer Assault Rifle', 'Striker AR']) assert.ok(NAMES.includes(n), n);
 });
 test('presets cancel the climb that is left when the next shot fires', () => {
   const z = ready(), names = z.get('NAME').map(nameOf);
@@ -107,41 +113,23 @@ test('default pulls are gentle, and ordered by how hard each gun kicks', () => {
 test('a very low sensitivity cannot pull past the limit', () => {
   const z = pick(ready(), 'Shield Breaker AR'); z.get('value[GAME_ADS_Y] = 1'); z.get('value[RECOIL_STRENGTH] = 250'); z.get('prepare_gun()'); assert.ok(fire(z, 500).y <= 68);
 });
-test('seasons keep separate loadouts', () => {
-  const z = ready(); assert.equal(setting(z, 'SEASON_ID'), 1); const now = gunName(z);
-  const choose = k => keys(z, `F1 ENTER ${k} ENTER F1`);
-  choose('DOWN'); assert.equal(setting(z, 'SEASON_ID'), 0); const old = gunName(z); assert.notEqual(old, now);
-  z.press('F2').run(2500); const changed = gunName(z); assert.notEqual(changed, old);
-  choose('UP'); assert.equal(setting(z, 'SEASON_ID'), 1); assert.equal(gunName(z), now);
-  choose('DOWN'); assert.equal(gunName(z), changed); assert.equal(gunName(make(z)), changed);
-});
 
 // Gun browser
-test('Guns goes season, type, gun, slot', () => {
-  const z = keys(ready(), 'F1 ENTER'); assert.deepEqual([z.get('depth'), z.get('page_rows()')], [1, 2]);
-  z.press('ENTER'); assert.deepEqual([z.get('depth'), z.get('page_rows()')], [2, 6]);
-  keys(z, 'DOWN ENTER'); assert.deepEqual([z.get('depth'), z.get('page_rows()'), z.get('KIND_NAME[pick_kind]')], [3, 6, 'SMG']);
-  keys(z, 'DOWN DOWN ENTER'); assert.equal(z.get('depth'), 4); assert.equal(z.get('row'), z.get('slot'));
-  keys(z, 'DOWN DOWN DOWN ENTER'); assert.equal(nameOf(z.get('NAME[SEASON[1][FIRST] + slots[3] - 1]')), 'Hailstorm');
-  assert.deepEqual([z.get('depth'), z.get('row')], [3, 2]); assert.equal(make(z).get('slots[3]'), z.get('slots[3]'));
-});
-test('types a season does not have are left out', () => {
-  const z = keys(ready(), 'F1 ENTER DOWN ENTER'); assert.equal(z.get('page_rows()'), 5);
+test('Guns goes type, gun, slot', () => {
+  const z = keys(ready(), 'F1 ENTER'); assert.deepEqual([z.get('depth'), z.get('page_rows()')], [1, 7]);
+  keys(z, 'DOWN ENTER'); assert.deepEqual([z.get('depth'), z.get('page_rows()'), z.get('KIND_NAME[pick_kind]')], [2, z.get('GROUP[1][COUNT]'), 'SMG']);
+  keys(z, 'DOWN DOWN ENTER'); assert.equal(z.get('depth'), 3); assert.equal(z.get('row'), z.get('slot'));
+  keys(z, 'DOWN DOWN DOWN ENTER'); assert.equal(z.get('slots[3]'), z.get('LIST[GROUP[1][FIRST] + 2]'));
+  assert.deepEqual([z.get('depth'), z.get('row')], [2, 2]); assert.equal(make(z).get('slots[3]'), z.get('slots[3]'));
 });
 test('Back climbs one level and remembers the row', () => {
-  const z = keys(ready(), 'F1 ENTER ENTER DOWN DOWN ENTER DOWN ENTER BACKSPACE'); assert.deepEqual([z.get('depth'), z.get('row')], [3, 1]);
-  z.press('BACKSPACE'); assert.deepEqual([z.get('depth'), z.get('row')], [2, 2]);
-  z.press('LEFT'); assert.deepEqual([z.get('depth'), z.get('row')], [1, 0]); z.press('BACKSPACE'); assert.equal(z.get('depth'), 0); is(z, 'MENU');
+  const z = keys(ready(), 'F1 ENTER DOWN DOWN ENTER DOWN ENTER BACKSPACE'); assert.deepEqual([z.get('depth'), z.get('row')], [2, 1]);
+  z.press('LEFT'); assert.deepEqual([z.get('depth'), z.get('row')], [1, 2]); z.press('BACKSPACE'); assert.equal(z.get('depth'), 0); is(z, 'MENU');
 });
-test('every gun can be reached and listed once', () => {
-  for (const season of [0, 1]) {
-    const z = keys(ready(), 'F1 ENTER' + (season ? '' : ' DOWN') + ' ENTER'), seen = [];
-    const kinds = z.get('page_rows()');
-    for (let k = 0; k < kinds; k++) {
-      z.press('ENTER'); const n = z.get('page_rows()'); for (let g = 0; g < n; g++) seen.push(z.get(`nth_gun(${g})`)); keys(z, 'BACKSPACE DOWN');
-    }
-    assert.deepEqual(seen, Array.from({ length: z.get(`SEASON[${season}][COUNT]`) }, (_, i) => i + 1));
-  }
+test('every gun can be reached from the menu once', () => {
+  const z = keys(ready(), 'F1 ENTER'), seen = [];
+  for (let k = 0; k < 7; k++) { z.press('ENTER'); const n = z.get('page_rows()'); for (let g = 0; g < n; g++) seen.push(z.get(`nth_gun(${g})`)); keys(z, 'BACKSPACE DOWN'); }
+  assert.deepEqual(seen.sort((a, b) => a - b), NAMES.map((_, i) => i + 1));
 });
 
 // Recoil
@@ -213,17 +201,32 @@ test('the Menu button never reaches the game when the menu closes', () => {
 });
 test('names scroll in tuning and the menu when the screen was asleep', () => {
   const z = pick(ready(), 'Shield Breaker AR'); z.run(10500); assert.equal(lit(z), 0); z.press('F3'); assert.ok(frames(z, 5000, 15, 18).length > 5);
-  z.press('F3'); z.run(10500); keys(z, 'F1 ENTER ENTER ENTER'); assert.ok(frames(z, 5000, 13, 12).length > 3);
+  z.press('F3'); z.run(10500); keys(z, 'F1 ENTER ENTER'); assert.ok(frames(z, 5000, 13, 12).length > 3);
 });
 test('tuning is saved shortly after the last change, without closing the screen', () => {
   const z = keys(pick(ready(), 'Striker AR'), 'F3 UP UP'); z.run(2500); is(z, 'TUNE'); assert.equal(ready(z).get('pull'), 110);
 });
 test('settings from version 0.0.0-alpha carry over', () => {
   const old = [1, 0, 0, 0, 0, 0, 1, 120, 20, 50, 10, 1, 1, 7, 6, 1, 1, 0, 0, 0, 0, 30, 0, 0, 0], vars = { 1: 22102, 2: 4 }; old.forEach((v, i) => { vars[3 + i] = v; });
-  const z = fresh({ vars }), want = { SEASON_ID: 1, RECOIL_ON: 1, RECOIL_STRENGTH: 120, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0, FIRE_RAPID: 0, FIRE_TAP: 40, FIRE_ALL: 0 };
+  const z = fresh({ vars }), want = { RECOIL_ON: 1, RECOIL_STRENGTH: 120, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0, FIRE_RAPID: 0, FIRE_TAP: 40, FIRE_ALL: 0 };
   for (const k in want) assert.equal(setting(z, k), want[k], k);
   vars[3 + 16] = 0; assert.equal(setting(fresh({ vars }), 'ASSIST_HIP'), 0);
   keys(z, 'F1 ENTER BACKSPACE F1'); for (const k in want) assert.equal(setting(fresh(z), k), want[k], `${k} after saving`);
+});
+test('settings from version 0.1.0-alpha carry over', () => {
+  const z = fresh(), items = z.get('ITEM'), old = [1, ...items.map(([type, low, high, step, start], i) => type === z.get('TOGGLE') ? +!start : type === z.get('NUMBER') ? start + step : 0)], vars = { 1: 22102, 2: 6 };
+  old.forEach((v, i) => { vars[3 + i] = v; }); const now = fresh({ vars }); assert.deepEqual(now.get('value').slice(0, items.length), old.slice(1));
+  keys(now, 'F1 ENTER BACKSPACE F1'); assert.deepEqual(fresh(now).get('value').slice(0, items.length), old.slice(1));
+});
+test('slots and tuning saved by season carry over once', () => {
+  const at = (season, n) => 16 + season * 128 + n, tune = (season, gun) => at(season, 8 + (gun - 1) * 2);
+  const bvars = { 0: 22102, 1: 2, [at(0, 0)]: 13, [at(0, 1)]: 1, [at(0, 2)]: 26, [at(0, 3)]: 99, [at(1, 0)]: 4, [at(1, 1)]: 30, [tune(0, 12)]: 41, [tune(0, 12) + 1]: 104, [tune(1, 3)]: 1121, [tune(1, 3) + 1]: 96 };
+  const from = season => fresh({ vars: { 1: 22102, 2: 6, 3: season }, bvars }), slots = z => z.get('slots').map(i => NAMES[i - 1] || '');
+  const last = from(1), first = from(0);
+  assert.deepEqual(slots(last), ['Striker AR', 'Cyclops\' Visor', 'Hailstorm', '', '']); assert.deepEqual(slots(first), ['Sentinel Pump Shotgun', '', 'Leekcapper', '', '']);
+  assert.deepEqual(tuned(first), [1, 40, 3]);
+  for (const z of [last, first]) { pick(z, 'Sentinel Pump Shotgun'); assert.deepEqual(tuned(z), [1, 40, 3]); pick(z, 'Striker AR'); assert.deepEqual([z.get('custom'), z.get('my_pull'), z.get('my_side')], [0, 120, -5]); }
+  keys(last, 'F3 ENTER UP F3'); const again = fresh(last); assert.deepEqual(tuned(again), [1, 125, -5]); assert.equal(again.get('get_bvar(1)'), again.get('GUNS_VERSION'));
 });
 
 // Slots
@@ -241,7 +244,10 @@ test('number keys pick the slot and send nothing to the game', () => {
   const z = ready();
   for (const n of [4, 2, 5, 1]) { z.keys[n] = 1; for (let i = 0; i < 60; i++) { z.tick(); assert.equal((z.out.LB || 0) + (z.out.RB || 0), 0); } z.keys[n] = 0; z.tick(); assert.equal(z.get('slot'), n - 1); }
 });
-test('F2 changes the gun in the slot', () => { const z = ready(), g = z.get('slots[slot]'); z.press('F2'); assert.equal(z.get('slots[slot]'), g + 1); });
+test('F2 changes the gun in the slot', () => { 
+  const z = ready(), list = z.get('LIST'), at = () => list.indexOf(z.get('slots[slot]')), g = at(); z.press('F2'); assert.equal(at(), g + 1); assert.equal(z.get('GUN[gun_row][KIND]'), z.get('AR'));
+  z.get(`put_gun(slot, ${list.at(-1)})`); z.press('F2'); assert.equal(gunName(z), 'None'); z.press('F2'); assert.equal(at(), 0);
+});
 test('every direction in a View combo stays away from the game until it is released', () => {
   const z = ready(); z.pad.VIEW = 100; z.tick(2); z.pad.LEFT = 100; z.tick(2); z.pad.VIEW = 0; for (let i = 0; i < 9; i++) { z.tick(); assert.equal(z.out.LEFT || 0, 0); }
 });
@@ -301,12 +307,9 @@ test('the input test shows live values without blocking', () => {
   const z = keys(ready(), 'F1 UP ENTER DOWN DOWN DOWN ENTER'); is(z, 'INPUT'); z.pad.RX = -100; z.pad.RT = 100; z.run(300); assert.equal(z.blocked, false); assert.ok(lit(z)); z.press('F1'); is(z, 'PLAY');
 });
 test('every gun and page draws inside the display', () => {
-  for (const season of [0, 1]) {
-    const z = keys(ready(), 'F1 ENTER' + (season ? '' : ' DOWN') + ' ENTER F1'), n = z.get(`SEASON[${season}][1]`);
-    for (let i = 0; i <= n; i++) { keys(z, 'F2 F3'); z.keys.DOWN = 1; z.keys.LEFT = 0; z.run(2500); z.keys.DOWN = 0; z.keys.LEFT = 1; z.run(2500); z.keys.LEFT = 0; keys(z, 'F3 F1 DOWN ENTER F1 F1 UP F1'); }
-    for (const list of ['ENTER', 'ENTER DOWN', 'ENTER DOWN DOWN', 'ENTER DOWN DOWN DOWN', 'ENTER UP'])
-      { keys(z, 'F1 ENTER ENTER ' + list.replace('ENTER', '').trim() + ' ENTER DOWN DOWN DOWN DOWN DOWN ENTER DOWN DOWN DOWN DOWN DOWN F1'); }
-  }
+  const z = ready();
+  for (let id = 0; id <= NAMES.length; id++) { z.get(`put_gun(slot, ${id})`); z.press('F3'); const n = NAMES[id - 1] || ''; z.run(n.length > 11 ? 2 * 1500 + n.length * 200 : 200); z.press('F3'); }
+  keys(z, 'F1 ENTER'); for (let k = 0; k < 7; k++) { z.press('ENTER'); for (let g = z.get('page_rows()'); g; g--) { keys(z, 'ENTER BACKSPACE DOWN'); z.run(2000); } keys(z, 'BACKSPACE DOWN'); }
   for (const end of ['LOW', 'HIGH']) {
     const z = keys(ready(), 'F1'); for (let i = 0; i < z.get('ITEM_COUNT'); i++) z.get(`value[${i}] = ITEM[${i}][${end}]`);
     for (let c = 0; c < z.get('CAT_COUNT'); c++) keys(z, 'ENTER DOWN DOWN DOWN DOWN DOWN BACKSPACE DOWN');
@@ -402,9 +405,13 @@ test('every tap and every gap is long enough for the game to see', () => {
   }
 });
 test('automatic guns and special items stay held, unless All guns is on', () => {
-  for (const name of ['Striker AR', 'Stampede SMG', 'Knock Tally Shotgun', "Gambit's Deck"]) {
+  for (const name of ['Striker AR', 'Crown Holder AR', 'Chaos Exploder Rifle', 'Stampede SMG', 'Bank Shot Pistol', 'Recon Bow', 'Knock Tally Shotgun', "Gambit's Deck"]) {
     assert.deepEqual(presses(rapid(name), 1000), [[0, 1000]], name); assert.ok(presses(rapid(name, { FIRE_ALL: 1 }), 1000).length > 5, name);
   }
+});
+test('rapid fire taps every pistol, shotgun, DMR and sniper that is not automatic', () => {
+  const z = ready(), tapped = ['PISTOL', 'SHOTGUN', 'DMR', 'SNIPER'].map(k => z.get(k)), held = ['Knock Tally Shotgun', 'Infinite Knock Tally Shotgun', 'Bank Shot Pistol', "The Foundation's Rift Rifle"];
+  z.get('GUN').forEach((g, i) => assert.equal(g[6], +(tapped.includes(g[4]) && !held.includes(NAMES[i])), NAMES[i]));
 });
 test('a slot with no gun, an untouched trigger and the menu are left alone', () => {
   const z = rapid('Lancehead Pistol'); for (let i = 0; i < 50; i++) { z.tick(); assert.equal(z.out.RT || 0, 0); }
@@ -444,8 +451,8 @@ test('names that fit stay still, and a sleeping screen stays dark', () => {
   pick(z, 'Shield Breaker AR'); z.run(10500); assert.equal(lit(z), 0); z.run(5000); assert.equal(lit(z), 0);
 });
 test('in the menu only the chosen row scrolls', () => {
-  const z = keys(ready(), 'F1 ENTER ENTER ENTER'); assert.ok(frames(z, 5000, 13, 12).length > 3); assert.equal(frames(z, 5000, 26, 38).length, 1);
-  keys(z, 'DOWN DOWN'); assert.equal(frames(z, 5000, 0, 64).length, 1);
+  const z = keys(ready(), 'F1 ENTER ENTER'); assert.ok(frames(z, 5000, 13, 12).length > 3); assert.equal(frames(z, 5000, 26, 38).length, 1);
+  keys(z, 'BACKSPACE UP ENTER DOWN'); assert.equal(nameOf(z.get('NAME[nth_gun(1) - 1]')), 'Arc Gun'); assert.equal(frames(z, 5000, 0, 64).length, 1);
 });
 test('long names scroll while tuning', () => { const z = keys(pick(ready(), 'Shield Breaker AR'), 'F3'); assert.ok(frames(z, 5000, 15, 18).length > 5); });
 test('the line beside the icons stays one pixel wide on every page', () => {
