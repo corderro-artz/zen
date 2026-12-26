@@ -23,7 +23,7 @@ const ZERO = ['Crown Holder AR', 'Infinite Crown Holder AR', "Zoro's Three Sword
 const list = z.get('LIST'), presets = z.get('GROUP').map(([first, count], kind) => [kinds[kind], list.slice(first, first + count).map(id => {
   z.get(`put_gun(0, ${id})`);
   const [vert, , , preset] = guns[id - 1], name = names[id - 1], listed = !(vert === 100 && !preset);
-  return [name, listed ? (vert / 100).toFixed(2) : ZERO.includes(name) ? '0' : 'None listed', preset ? Math.round(z.get('ads_level') / 10) + '%' : 'Off'];
+  return [name, listed ? (vert / 100).toFixed(2) : ZERO.includes(name) ? '0' : 'None listed', preset ? (z.get('ads_level') / 100).toFixed(1) + '%' : 'Off'];
 })]);
 for (const n of ZERO) if (!names.includes(n)) throw new Error('No gun ' + n);
 

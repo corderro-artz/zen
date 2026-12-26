@@ -31,7 +31,7 @@ function fire(z, ms, stick = {}) {
   return { x: x / n, y: y / n };
 }
 // Expected pull past the deadzone while aiming, at the default settings.
-const pullOf = (vert, ms, sens = 13) => vert * 24 / sens / ms;
+const pullOf = (vert, ms, sens = 13) => vert * 5 / sens / ms;
 const near = (a, b, d) => assert.ok(Math.abs(a - b) <= d, `${a} is not within ${d} of ${b}`);
 
 test('boot plays and never blocks play', () => {
@@ -108,7 +108,7 @@ test('default pulls are gentle, and ordered by how hard each gun kicks', () => {
   const z = ready(), at = n => fire(pick(z, n), 1016).y - 8;
   const [shield, hail, striker, stampede, veiled] = ['Shield Breaker AR', 'Hailstorm', 'Striker AR', 'Stampede SMG', 'Veiled Precision SMG'].map(at);
   assert.ok(shield > hail && hail > striker && striker > stampede && stampede > veiled, `${[shield, hail, striker, stampede, veiled]}`);
-  assert.ok(shield < 12.5 && veiled > 2.5);
+  assert.ok(shield < 2.6 && veiled > 0.5);
 });
 test('a very low sensitivity cannot pull past the limit', () => {
   const z = pick(ready(), 'Shield Breaker AR'); z.get('value[GAME_ADS_Y] = 1'); z.get('value[RECOIL_STRENGTH] = 250'); z.get('prepare_gun()'); assert.ok(fire(z, 500).y <= 68);
@@ -136,7 +136,7 @@ test('every gun can be reached from the menu once', () => {
 test('presets pull in proportion to each gun with no tuning', () => {
   const z = ready();
   for (const [name, vert, ms] of [['Striker AR', 351, 127], ['Shield Breaker AR', 473, 82], ['Stampede SMG', 180, 77], ['Veiled Precision SMG', 180, 96]])
-    near(fire(pick(z, name), 1016).y, pullOf(vert, ms) + 8, 1);
+    near(fire(pick(z, name), 1016).y, pullOf(vert, ms) + 8, 0.1);
 });
 test('slow guns pull once per shot, then let go', () => {
   const z = pick(ready(), 'Infinite Lancehead Pistol'); Object.assign(z.pad, { LT: 100, RT: 100 }); let on = 0;
@@ -150,19 +150,19 @@ test('no pull unless aiming and firing, or when switched off', () => {
   keys(z, 'F1 DOWN DOWN DOWN ENTER ENTER F1'); assert.equal(fire(z, 500).y, 0);
 });
 test('hip fire uses look speed when it is on', () => {
-  const z = pick(ready(), 'Striker AR'); keys(z, 'F1 DOWN DOWN DOWN ENTER UP ENTER F1'); assert.equal(setting(z, 'RECOIL_HIP'), 1);
-  near(fire(z, 1016, { LT: 0 }).y, 2 * pullOf(351, 127, 42) + 8, 1);
+  const z = pick(ready(), 'Striker AR'); keys(z, 'F1 DOWN DOWN DOWN ENTER DOWN DOWN ENTER F1'); assert.equal(setting(z, 'RECOIL_HIP'), 1);
+  near(fire(z, 1016, { LT: 0 }).y, 2 * pullOf(351, 127, 42) + 8, 0.1);
 });
 test('the Infinite Striker keeps pulling through its bigger magazine', () => {
-  const z = pick(ready(), 'Infinite Striker AR'); Object.assign(z.pad, { LT: 100, RT: 100 }); z.run(30 * 127); assert.ok(z.out.RY > 0);
+  const z = ready(); z.get('value[RECOIL_FADE] = 100'); pick(z, 'Infinite Striker AR'); Object.assign(z.pad, { LT: 100, RT: 100 }); z.run(30 * 127); assert.ok(z.out.RY > 0);
 });
 test('pull stops when the magazine would be empty', () => {
   const z = pick(ready(), 'Striker AR'); Object.assign(z.pad, { LT: 100, RT: 100 }); z.run(25 * 127 + 300); assert.equal(z.out.RY || 0, 0);
 });
 test('your own aim is added to, never replaced', () => {
   const z = pick(ready(), 'Striker AR');
-  near(fire(z, 1016, { RY: -60 }).y, -55, 1.5); near(fire(z, 1016, { RY: 40 }).y, 45, 1.5);
-  const s = fire(z, 1016, { RX: 50 }); near(s.x, 50, 2); assert.ok(s.y > 4.5);
+  near(fire(z, 1016, { RY: -60 }).y, -59, 0.3); near(fire(z, 1016, { RY: 40 }).y, 41, 0.3);
+  const s = fire(z, 1016, { RX: 50 }); near(s.x, 50, 2); assert.ok(s.y > 0.9);
   assert.ok(fire(z, 1016, { RY: 100 }).y <= 100);
 });
 
@@ -183,13 +183,40 @@ test('aiming halves the kick, so it needs half the pull of hip fire at the same 
     pick(z, gun); z.get('prepare_gun()'); near(z.get('ads_level') / z.get('hip_level'), 0.5, 0.02);
   }
 });
+// Mean pull past the deadzone for each tenth of a magazine.
+function magazine(z, gun, stick = {}) {
+  pick(z, gun); const [, ms, mag] = z.get('GUN[gun_row]'), n = ms * mag / 100; Object.assign(z.pad, { LT: 100, RT: 100, ...stick });
+  return Array.from({ length: 10 }, () => { let sum = 0; for (let i = 0; i < n; i++) { z.tick(); sum += Math.max(0, (z.out.RY || 0) - 8); } return sum / n; });
+}
+test('the pull holds for most of a magazine, then fades to nothing', () => {
+  for (const gun of ['Striker AR', 'Shield Breaker AR', 'Drum Gun', 'Combat SMG', 'Hailstorm']) {
+    const z = ready(), m = magazine(z, gun); for (const v of m.slice(0, 5)) near(v / m[0], 1, 0.12);
+    assert.ok(m[6] < m[0] * 0.8, `${gun} ${m}`); assert.deepEqual(m.slice(8), [0, 0], `${gun} ${m}`);
+  }
+});
+test('the pull is back at full after a reload, and as soon as you fire again', () => {
+  const z = ready(), first = magazine(z, 'Striker AR'); z.run(z.get('GUN[gun_row][RELOAD]') + 200); let y = 0; for (let i = 0; i < 100; i++) { z.tick(); y += z.out.RY || 0; } near(y / 100 - 8, first[0], 0.1);
+  const t = pick(ready(), 'Striker AR'); Object.assign(t.pad, { LT: 100, RT: 100 }); t.run(2800); assert.equal(t.out.RY || 0, 0); t.pad.RT = 0; t.run(150); t.pad.RT = 100; t.run(100); assert.ok(t.out.RY >= 8);
+});
+test('Fade at moves the fade, and 100 turns it off', () => {
+  const at = share => { const z = ready(); z.get(`value[RECOIL_FADE] = ${share}`); return magazine(z, 'Striker AR'); };
+  const [early, late, off] = [30, 80, 100].map(at); assert.equal(early[5], 0); assert.ok(late[7] > 0.8 && late[9] < 0.4); near(off[8] / off[0], 1, 0.12);
+});
+test('guns you tap keep their pull for every shot', () => {
+  const z = pick(ready(), 'Lancehead Pistol'); z.get('value[FIRE_RAPID] = 1'); z.get('prepare_gun()'); const [, , mag] = z.get('GUN[gun_row]'), every = z.get('shot_every');
+  Object.assign(z.pad, { LT: 100, RT: 100 }); z.run(every * (mag - 1)); let y = 0; for (let i = 0; i < every / 10 - 1; i++) { z.tick(); y = Math.max(y, z.out.RY || 0); } assert.ok(y >= 8);
+});
+test('each step of Strength changes the pull, even on a gun with little recoil', () => {
+  const z = pick(ready(), 'Veiled Precision SMG'); let last = 0;
+  for (let v = 10; v <= 250; v += 5) { z.get(`value[RECOIL_STRENGTH] = ${v}`); z.get('prepare_gun()'); const now = z.get('ads_level'); assert.ok(now > last, `${v}: ${now}`); last = now; }
+});
 test('the side push follows the horizontal sensitivity', () => {
   const at = (more, pad) => { const z = pick(ready(), 'Hailstorm'); z.get('side = 10'); z.get('pull = 0'); z.get('value[RECOIL_HIP] = 1'); for (const k in more) z.get(`value[${k}] = ${more[k]}`); z.get('prepare_gun()'); return fire(z, 1016, pad).x - 8; };
-  near(at({}), 10, 0.5); near(at({ GAME_ADS_X: 26 }), 5, 0.5); near(at({ GAME_ADS_Y: 26 }), 10, 0.5);
-  near(at({ GAME_LOOK_X: 26 }, { LT: 0 }), 5, 0.5); near(at({ RECOIL_STRENGTH: 50 }), 5, 0.5);
+  near(at({}), 1, 0.05); near(at({ GAME_ADS_X: 26 }), 0.5, 0.05); near(at({ GAME_ADS_Y: 26 }), 1, 0.05);
+  near(at({ GAME_LOOK_X: 26 }, { LT: 0 }), 0.5, 0.05); near(at({ RECOIL_STRENGTH: 50 }), 0.5, 0.05);
 });
 test('a gun with a side push and no pull still gets the side push', () => {
-  const z = pick(ready(), 'Hailstorm'); z.get('pull = 0'); z.get('side = 10'); z.get('prepare_gun()'); const s = fire(z, 1016); near(s.y, 0, 0.5); assert.ok(s.x > 12);
+  const z = pick(ready(), 'Hailstorm'); z.get('pull = 0'); z.get('side = 10'); z.get('prepare_gun()'); const s = fire(z, 1016); near(s.y, 0, 0.05); near(s.x, 9, 0.1);
 });
 
 // Reloading
@@ -214,15 +241,21 @@ test('tuning is saved shortly after the last change, without closing the screen'
 });
 test('settings from version 0.0.0-alpha carry over', () => {
   const old = [1, 0, 0, 0, 0, 0, 1, 120, 20, 50, 10, 1, 1, 7, 6, 1, 1, 0, 0, 0, 0, 30, 0, 0, 0], vars = { 1: 22102, 2: 4 }; old.forEach((v, i) => { vars[3 + i] = v; });
-  const z = fresh({ vars }), want = { RECOIL_ON: 1, RECOIL_STRENGTH: 120, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0, FIRE_RAPID: 0, FIRE_TAP: 40, FIRE_ALL: 0 };
+  const z = fresh({ vars }), want = { RECOIL_ON: 1, RECOIL_STRENGTH: 100, RECOIL_FADE: 60, GAME_ADS_X: 20, GAME_ADS_Y: 20, GAME_LOOK_X: 50, GAME_LOOK_Y: 50, GAME_DEADZONE: 10, RECOIL_HIP: 1, ASSIST_ON: 1, ASSIST_ADS: 7, ASSIST_HIP: 7, ASSIST_ADS_SPEED: 6, ASSIST_HIP_SPEED: 6, ASSIST_FIRE: 1, SETUP_LIGHT: 0, SETUP_SLEEP: 30, SETUP_LOGO: 0, FIRE_RAPID: 0, FIRE_TAP: 40, FIRE_ALL: 0 };
   for (const k in want) assert.equal(setting(z, k), want[k], k);
   vars[3 + 16] = 0; assert.equal(setting(fresh({ vars }), 'ASSIST_HIP'), 0);
   keys(z, 'F1 ENTER BACKSPACE F1'); for (const k in want) assert.equal(setting(fresh(z), k), want[k], `${k} after saving`);
 });
-test('settings from version 0.1.0-alpha carry over', () => {
-  const z = fresh(), items = z.get('ITEM'), old = [1, ...items.map(([type, low, high, step, start], i) => type === z.get('TOGGLE') ? +!start : type === z.get('NUMBER') ? start + step : 0)], vars = { 1: 22102, 2: 6 };
-  old.forEach((v, i) => { vars[3 + i] = v; }); const now = fresh({ vars }); assert.deepEqual(now.get('value').slice(0, items.length), old.slice(1));
-  keys(now, 'F1 ENTER BACKSPACE F1'); assert.deepEqual(fresh(now).get('value').slice(0, items.length), old.slice(1));
+test('settings from versions 0.1.0-alpha and 0.2.0-alpha carry over, and Strength starts again', () => {
+  const now = fresh(), items = now.get('ITEM'), fade = now.get('RECOIL_FADE'), strength = now.get('RECOIL_STRENGTH');
+  const want = items.map(([type, low, high, step, start], i) => i === fade || i === strength ? start : type === now.get('TOGGLE') ? +!start : type === now.get('NUMBER') ? start + step : 0);
+  const before = want.map((v, i) => i === strength ? 20 : v).filter((v, i) => i !== fade);
+  for (const [version, saved] of [[6, [1, ...before]], [7, before]]) {
+    const vars = { 1: 22102, 2: version }; saved.forEach((v, i) => { vars[3 + i] = v; });
+    const z = fresh({ vars }); assert.deepEqual(z.get('value').slice(0, items.length), want, `version ${version}`);
+    keys(z, 'F1 ENTER BACKSPACE F1'); z.get(`value[${strength}] = 90`); z.get('unsaved = 1'); z.get('save_all()');
+    assert.equal(setting(fresh(z), 'RECOIL_STRENGTH'), 90); assert.equal(setting(fresh(z), 'FIRE_TAP'), 45);
+  }
 });
 test('slots and tuning saved by season carry over once', () => {
   const at = (season, n) => 16 + season * 128 + n, tune = (season, gun) => at(season, 8 + (gun - 1) * 2);
@@ -265,7 +298,7 @@ test('a View tap still reaches the game', () => {
 test('F3 tunes while you shoot, saves per gun, and Enter goes back to the preset', () => {
   const z = pick(ready(), 'Striker AR'); const base = fire(z, 1016).y; z.press('F3'); is(z, 'TUNE');
   keys(z, 'UP UP UP UP RIGHT'); assert.equal(z.blocked, false); assert.deepEqual([z.get('pull'), z.get('side')], [120, 1]);
-  assert.ok(fire(z, 1016).y > base + 0.7); z.press('F3'); is(z, 'PLAY');
+  assert.ok(fire(z, 1016).y > base + 0.1); z.press('F3'); is(z, 'PLAY');
   const again = ready(z); assert.deepEqual([gunName(again), again.get('pull'), again.get('side')], ['Striker AR', 120, 1]);
   pick(z, 'Stampede SMG'); assert.equal(z.get('pull'), 100); pick(z, 'Striker AR'); assert.equal(z.get('pull'), 120);
   keys(z, 'F3 ENTER F3'); assert.equal(z.get('pull'), 100); assert.equal(ready(z).get('pull'), 100);
@@ -429,13 +462,13 @@ test('letting go stops at once, and the next pull fires at once', () => {
 });
 test('recoil control pulls the same for each shot through rapid fire, on Preset and Custom', () => {
   const pull = (on, custom) => { const z = pick(ready(), 'Lancehead Pistol'); z.get(`value[FIRE_RAPID] = ${on}`); if (custom) keys(z, 'F3 UP UP UP UP LEFT F3'); z.get('prepare_gun()'); return fire(z, 1450); };
-  const [a, b, c] = [pull(0), pull(1), pull(1, true)]; assert.ok(a.y > 9); near(b.y * 145 / (a.y * 130), 1, 0.03); // the shots are 145 ms apart instead of 130
-  assert.ok(c.y > b.y + 0.4); assert.ok(c.x < 0);
+  const [a, b, c] = [pull(0), pull(1), pull(1, true)]; assert.ok(a.y > 8.5); near(b.y * 145 / (a.y * 130), 1, 0.03); // the shots are 145 ms apart instead of 130
+  assert.ok(c.y > b.y + 0.05); assert.ok(c.x < 0);
 });
 test('the pull lands with the shots of a slow gun', () => {
   const z = rapid('Last Gasp Pistol'); Object.assign(z.pad, { LT: 100, RT: 100 });
   let shots = 0;
-  for (let t = 0; t < 1800; t += 10) { const was = z.out.RT; z.tick(); if (z.get('shot_ms') < 10) { shots++; assert.ok(!was && z.out.RT === 100 && z.out.RY > 8, `shot at ${t}`); } }
+  for (let t = 0; t < 1800; t += 10) { const was = z.out.RT; z.tick(); if (z.get('shot_ms') < 10) { shots++; assert.ok(!was && z.out.RT === 100 && z.out.RY >= 8, `shot at ${t}`); } }
   assert.equal(shots, 4);
 });
 test('aim assist keeps circling between taps', () => {

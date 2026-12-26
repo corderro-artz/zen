@@ -108,12 +108,20 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 `stick % = recoil per shot × scale ÷ (vertical sensitivity % × milliseconds per shot) × Strength × Pull`
 
-- The scale is 24 while aiming and 48 from the hip.
+- The scale is 5 while aiming and 10 from the hip.
 - Milliseconds per shot counts as 130 at most, so a slow gun is pulled once per shot and then let go.
 - Fortnite turns by stick times sensitivity, so half the sensitivity needs twice the stick. The script does that division with the numbers on the Game page. This holds for the Linear curve only.
-- Example: the Striker AR has 3.51 recoil at 127 ms. It pulls 5.1% at 13% ADS, and 2.6% at 26%.
-- The deadzone is added on top, because Fortnite ignores movement inside it. So a 5.1% pull leaves the Zen as 13.1% with a deadzone of 8. If the number on the Game page is higher than the one in Fortnite, the difference drags every gun down.
+- Example: the Striker AR has 3.51 recoil at 127 ms. It pulls 1.1% at 13% ADS, and 0.5% at 26%.
+- The deadzone is added on top, because Fortnite ignores movement inside it. So a 1.1% pull leaves the Zen as 9.1% with a deadzone of 8. The stick only takes whole percents, so the script switches between 9 and 10 to average 9.1. If the number on the Game page is higher than the one in Fortnite, the difference drags every gun down.
+- A side push of 1 is 0.1% of the stick at 13% ADS.
 - After an empty magazine the pull waits for the gun's reload time, then starts again if you are still firing.
+
+**Why the pull fades**
+- On a real Zen, some guns stayed level until about two thirds of the magazine and then sank. They had stopped climbing, and the script was still pulling.
+- So the pull now holds for the first 60% of the magazine, then fades to nothing over the next 15%. Letting go of the trigger or reloading starts it again at full.
+- Fade at on the Recoil page moves the 60%. Lower it if guns sink near the end, raise it if they climb near the end. 100 turns the fade off.
+- It counts a share of the magazine, and one setting covers every gun. That comes from one player's test, so some guns may need another value.
+- Only guns you hold the trigger for fade. Pistols, DMRs and other tapped guns kick anew with each shot.
 
 **How each preset is chosen**
 - Vertical recoil, fire rate, magazine and reload come from [fndb.gg](https://fndb.gg/weapons/), and from [fortnite.gs](https://fortnite.gs/weapons/) for guns fndb.gg does not have, both read on 25 December 2026. Both say they read the game files, and they agree on every gun I compared except the 9mm Baba Yaga (3.4 or 4). Which guns each season, [Reload](https://fortnite.weirdgloop.org/w/Fortnite_Reload) and [OG](https://fortnite.weirdgloop.org/w/Fortnite_OG) had is from the [Fortnite Wiki](https://fortnite.weirdgloop.org/w/Seasons).
@@ -131,19 +139,20 @@ The script's defaults expect these controller settings. Epic does not publish it
 - Changing Pull or Side makes the tuning Custom. It starts from the preset, or from your last Custom values.
 - Switch between them with Enter in live tuning, or by holding View and tapping D-pad left or right. Each gun remembers both.
 
-**The overall strength is an estimate**
-- Nobody publishes how fast Fortnite turns at each sensitivity, so the scale in the formula is an estimate. Your sensitivity and the gun data set the proportions; Strength corrects the scale once for every gun.
+**The overall strength comes from one test**
+- Nobody publishes how fast Fortnite turns at each sensitivity, so the scale cannot be worked out. 0.2.0-alpha guessed 48, which was far too strong. The 5 comes from one player's test on a real Zen with a controller, at 25% Look and 18% ADS. Your sensitivity and the gun data set the proportions; Strength corrects the scale once for every gun.
 - Guides disagree on whether the ADS percentage stands alone or multiplies Look speed. The script treats it as standing alone. If you change only Look speed and the ADS pull feels different, adjust Strength.
-- Aiming gets half the scale, because the listed recoil does not include the game's reduction while you aim. One [unverified list of game values](https://pastebin.com/LL2285yd) has it as 0.5 and 0.65 on the two guns it covers. Before 0.2.1-alpha the script ignored it, and the first test on a real Zen found every gun pulling too hard.
+- Hip fire gets twice the scale, because the game cuts recoil while you aim. One [unverified list of game values](https://pastebin.com/LL2285yd) has that cut as 0.5 and 0.65 on the two guns it covers. Hip fire has not been tested on a Zen.
 - The same list has a separate controller reduction of 0.5 for one scoped rifle. I left it out, because nothing shows which other guns have it.
-- The default is gentle on purpose: about 2% to 11% of the stick for most automatic guns. Too little leaves some climb you can correct. Too much drags your aim down.
+- The pull is small: about 0.5% to 2.5% of the stick for most automatic guns, on top of the deadzone. Too little leaves some climb you can correct. Too much drags your aim down.
 - The script never pulls more than 60%, whatever the settings.
 
 **Calibrate once**
 1. Check that Deadzone, ADS X and ADS Y on the Game page match Fortnite exactly.
 2. Turn on Recoil → Control. In Creative, aim the Striker AR at a wall and empty a magazine without touching your aim.
-3. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
-4. Every preset now matches your setup. Make a Custom tuning (F3) only for a gun that still feels wrong.
+3. Judge the first half of the magazine. If the shots climb, raise Strength by 10. If they sink, lower it by 10. Repeat until they stay level. This adjusts every gun.
+4. Now judge the end of the magazine. If the shots sink there, lower Fade at by 5 or 10. If they climb, raise it.
+5. Every preset now matches your setup. Make a Custom tuning (F3) only for a gun that still feels wrong.
 
 **Aim assist page**
 - Assist moves the right stick in a small circle while you aim, so Fortnite's own aim assist stays active. The circle adds up to no movement and fades out as you move the stick.
@@ -165,8 +174,8 @@ The script's defaults expect these controller settings. Epic does not publish it
 
 **Limits**
 - The Surgical Burst Rifle's preset is only 1%, so expect to raise it. The source does not say how its bursts are counted.
-- The Combat Assault Rifles kick about three times as hard as other rifles in the data, so their preset moves the stick about 22%, more than any other gun. Lower Pull if they sink.
-- Miniguns and the Sideways Rifle have no magazine in the data, because they overheat instead of reloading, so they are entered with a magazine that never runs out.
+- The Combat Assault Rifles kick about three times as hard as other rifles in the data, so their preset moves the stick 4.7%, more than any other gun. Lower Pull if they sink.
+- Miniguns and the Sideways Rifle have no magazine in the data, because they overheat instead of reloading, so they are entered with a magazine that never runs out. Their pull never fades either.
 - Spread and sideways recoil are random. No script can remove them.
 - In build modes, pressing aim and fire together also triggers the pull.
 
