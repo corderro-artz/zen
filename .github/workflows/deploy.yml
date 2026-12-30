@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Publishes the site at https://www.vaporsoft.dev/zen/ after a merge to main.
+# Publishes the site at https://corderro-artz.github.io/zen/ after a merge to main.
 on:
   push:
     branches: [main]

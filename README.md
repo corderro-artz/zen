@@ -1,6 +1,6 @@
 # Zen
 
-Cronus Zen scripts by [Vaporsoft](https://www.vaporsoft.dev/), with a site to try them in the browser: [vaporsoft.dev/zen](https://www.vaporsoft.dev/zen/).
+Cronus Zen scripts by [Vaporsoft](https://www.vaporsoft.dev/), with a site to try them in the browser: [corderro-artz.github.io/zen](https://corderro-artz.github.io/zen/).
 
 ## Fortnite
 
@@ -14,7 +14,7 @@ Cronus Zen scripts by [Vaporsoft](https://www.vaporsoft.dev/), with a site to tr
 - Rapid fire that taps single-shot guns at their own fire rate while you hold the trigger, with recoil control and aim assist still running
 - Everything that changes your aim starts off
 
-Get it from the [Fortnite page](https://www.vaporsoft.dev/zen/fortnite/), which can open it straight in Zen Studio Live.
+Get it from the [Fortnite page](https://corderro-artz.github.io/zen/fortnite/), which can open it straight in Zen Studio Live.
 
 > **Disclaimer:** Epic lists the Cronus Zen as [restricted hardware](https://www.epicgames.com/help/fortnite-battle-royale-c-34254770/player-behavior-c-40491939/why-am-i-receiving-a-restricted-hardware-warning-in-fortnite-a23729985) in Fortnite, so using one can lead to a warning or a ban. Use it at your own discretion.
 
