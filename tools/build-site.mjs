@@ -9,7 +9,7 @@ const DS = 'node_modules/@vaporsoft-dev/design-system/';
 // Zen Studio names the script after this file, so it is also the name people see there.
 const FILE = '[FN] Vaporsoft Launcher.gpc', HREF = encodeURIComponent(FILE);
 // Zen Studio Live opens the script at ?url= in its editor. The address must be public.
-const STUDIO = 'https://zenstudio.collectivemindsstore.com/?url=' + encodeURIComponent('https://www.vaporsoft.dev/zen/fortnite/' + HREF);
+const STUDIO = 'https://zenstudio.collectivemindsstore.com/?url=' + encodeURIComponent('https://corderro-artz.github.io/zen/fortnite/' + HREF);
 const SOURCE = 'scripts/vaporsoft-launcher.gpc';
 const src = read(SOURCE), version = JSON.parse(read('package.json')).version;
 if (!src.split('\n', 1)[0].endsWith('Version ' + version)) throw new Error('The script and package.json have different versions.');
